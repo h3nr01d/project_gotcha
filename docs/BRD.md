@@ -499,7 +499,7 @@ Only 168 distinct names occur across 10,000 rows, so the data cannot support nam
 | DATA-002 | Optional payroll columns | Optional: id (stored as employee_ref), biometric_id, attendance_rate. Rules needing a missing optional column are skipped and reported. | Must | P3 | Proposed |
 | DATA-003 | Formats | UTF-8 CSV with header; salary = monthly amount in naira (number); bank_account = 10-digit NUBAN kept as text (leading zeros); employment_date = ISO YYYY-MM-DD; attendance_rate 0-100. | Must | P3 | Proposed |
 | DATA-004 | No silent defaults | Missing optional values are stored as NULL; invalid required values reject the row (reported by row number); data-quality counts shown per upload. | Must | P3 | Proposed |
-| DATA-005 | Synthetic data with ground truth | Repository holds only generated data: obviously fake names and reserved-range accounts, with seeded ghost workers per rule and a separate ground-truth label file. | Must | P2 | Approved |
+| DATA-005 | Synthetic data with ground truth | Repository holds only generated data: obviously fake names and reserved-range accounts, with seeded ghost workers per rule and a separate ground-truth label file. | Must | P2 | In Progress |
 | DATA-006 | HR master data | employee_ref, NIN, BVN [optional], date_of_birth, grade_level, step, employment_status, hire_date, exit_date, exit_reason, phone, email, address, ministry/department. | Should | P8 | Proposed |
 | DATA-007 | Attendance register | employee_ref or biometric_id, period, days_expected, days_present, last_clock_in. | Should | P8 | Proposed |
 | DATA-008 | Pay period | Each payroll upload declares its pay period (YYYY-MM) and organisation. | Should | P8 | Proposed |

@@ -35,3 +35,8 @@ supabase/.branches/
 Thumbs.db
 .idea/
 *.swp
+
+# Generated samples: rebuild with scripts/make_sample.py. Only the 100-row pair is committed.
+sample_data/*
+!sample_data/payroll_100.csv
+!sample_data/payroll_100_labels.csv
