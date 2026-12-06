@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- `backend/Dockerfile` (python:3.12-slim, non-root uid 10001, `PORT`-aware uvicorn, liveness healthcheck), `backend/.dockerignore`, `frontend/.env.example`, and `backend/tests/test_deploy_files.py` keeping both env examples complete and placeholder-only (NFR-018, NFR-020, DEC-021, PRO-46).
 - `frontend/`: Next.js 16.5 / React 19 / Tailwind 4 app with shadcn config and ui components, dark theme tokens (muted text raised to 7.6:1 contrast), app shell with sidebar nav (Upload, Uploads, Cases, Network, Payouts), header, skip link, `aria-current` and visible focus; placeholder pages; no Supabase calls (NFR-016, PRO-33).
 - GitHub Actions CI (`.github/workflows/ci.yml`): backend pytest (slow tests skipped) and ruff on Python 3.12, gitleaks secret scan (CLI image), frontend lint and build once `frontend/` exists (NFR-014, NFR-018, PRO-45).
 - `backend/app/deps.py`: JWKS token verification with HS256 fallback, `current_user` with a 60 s role cache, `require_role`, and per-user slowapi limits (uploads 5/min, payouts 3/min) with a JSON 429 handler (FR-041, FR-042, NFR-001, NFR-011, DEC-008, DEC-009, PRO-28).
