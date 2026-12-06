@@ -55,3 +55,17 @@ export function summary(overrides: Partial<AnalysisSummary> = {}): AnalysisSumma
 export function page<T>(items: T[], total = items.length, offset = 0): Page<T> {
   return { items, total, limit: 50, offset };
 }
+
+export function upload(overrides: Partial<import("@/lib/api-types").Upload> = {}): import("@/lib/api-types").Upload {
+  return {
+    id: "up-1",
+    filename: "synthetic-payroll.csv",
+    total_rows: 100,
+    status: "completed",
+    error: null,
+    attempts: 1,
+    created_at: "2026-12-06T12:00:00Z",
+    completed_at: "2026-12-06T12:00:42Z",
+    ...overrides,
+  };
+}
