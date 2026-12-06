@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- Frontend API client: `lib/api-types.ts` (shapes from `docs/api_contract.md`), `lib/api.ts` (typed calls for uploads, analysis, employees, banks; `ApiError` with `error_id`; GET-only retries on network/502–504, writes never retried; employee page capped at 500), `lib/fraud.ts` (flagged = not VERIFIED, classification and review labels, DR-001..DR-018 names, naira formatting, account re-masking) (FR-021, FR-022, NFR-003, NFR-008, PRO-35).
 - Frontend sign-in: Supabase magic-link `/login`, `/auth/callback` code exchange with same-origin `next` only, `proxy.ts` route guard (fails closed when unconfigured), `backendFetch` sending the Bearer token and signing out on 401, sign-out button and cross-tab session watcher; vitest suite (FR-040, PRO-34).
 - `frontend/`: Next.js 16.5 / React 19 / Tailwind 4 app with shadcn config and ui components, dark theme tokens (muted text raised to 7.6:1 contrast), app shell with sidebar nav (Upload, Uploads, Cases, Network, Payouts), header, skip link, `aria-current` and visible focus; placeholder pages; no Supabase calls (NFR-016, PRO-33).
 - GitHub Actions CI (`.github/workflows/ci.yml`): backend pytest (slow tests skipped) and ruff on Python 3.12, gitleaks secret scan (CLI image), frontend lint and build once `frontend/` exists (NFR-014, NFR-018, PRO-45).
