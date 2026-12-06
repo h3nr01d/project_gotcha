@@ -33,7 +33,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-018 | DR-005 stays informational (weight 0) until calibrated | Proposed | 2026-12-02 |
 | DEC-019 | No silent defaults for missing or invalid values | Proposed | 2026-12-02 |
 | DEC-020 | Neutral product branding; no government insignia or film-franchise name | Proposed | 2026-12-02 |
-| DEC-021 | Move the backend to Python 3.12 | Proposed | 2026-12-02 |
+| DEC-021 | Move the backend to Python 3.12 | Accepted | 2026-12-06 |
 | DEC-022 | Ground-truth labels for synthetic data, kept outside the upload file | Proposed | 2026-12-02 |
 
 ---
@@ -221,12 +221,12 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 
 ### DEC-021 Move the backend to Python 3.12
 
-- **Date:** 2026-12-02. **Status:** Proposed.
+- **Date:** 2026-12-06. **Status:** Accepted.
 - **Context:**
   - The reference targets Python 3.11.9 (`backend/runtime.txt`).
   - The step-1 venv and ruff target are Python 3.9 (`backend/pyproject.toml`), which reached end of life in October 2025.
   - networkx is pinned to 3.2.1, probably for 3.9 compatibility.
-- **Recommendation:** use Python 3.12 locally, in CI and in the Dockerfile; update `target-version` and the pins.
+- **Decision:** Python 3.12; CI already runs 3.12 because GitHub's runners no longer offer 3.9.
 - **Consequences:** recreate the venv. The step-1 tests have not run yet, so now is the cheapest time (Q-014).
 
 ### DEC-022 Ground-truth labels for synthetic data, kept outside the upload file
