@@ -1,7 +1,6 @@
 # CI for every pull request and every push to main (PRO-45, NFR-014, NFR-018).
-# Backend: pytest (slow tests skipped) and ruff on Python 3.12. GitHub's current
-# Ubuntu runners no longer ship 3.9 (Q-014 / PRO-12); ruff's target-version keeps
-# the code 3.9-compatible until that is decided. Secrets: gitleaks (MIT-licensed
+# Backend: pytest (slow tests skipped) and ruff on Python 3.12. The project
+# targets Python 3.12 per DEC-021. Secrets: gitleaks (MIT-licensed
 # CLI image; the gitleaks GitHub Action needs a paid licence for organisations).
 # Frontend: lint and build, skipped until frontend/package.json exists.
 name: CI

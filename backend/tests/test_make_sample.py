@@ -72,7 +72,7 @@ def test_shape_and_columns(big):
     assert list(payroll[0]) == make_sample.PAYROLL_COLUMNS
     assert list(labels[0]) == make_sample.LABEL_COLUMNS
     assert [lab["row_number"] for lab in labels] == [str(i) for i in range(1, 10_001)]
-    assert all(p["id"] == lab["employee_id"] for p, lab in zip(payroll, labels))
+    assert all(p["id"] == lab["employee_id"] for p, lab in zip(payroll, labels, strict=False))
     assert len({p["id"] for p in payroll}) == 10_000
 
 
@@ -96,7 +96,7 @@ def test_realistic_structure(big):
 def test_clean_rows_fire_no_rule(big):
     payroll, labels = big
     fired = _baseline_rules(payroll)
-    for rules, lab in zip(fired, labels):
+    for rules, lab in zip(fired, labels, strict=False):
         if lab["scenario"] == "clean":
             assert rules == set(), lab["employee_id"]
 
@@ -120,7 +120,7 @@ def test_baseline_rules_match_labels(big, scenario):
     """Each seeded row fires exactly the baseline rules its label expects."""
     payroll, labels = big
     fired = _baseline_rules(payroll)
-    rows = [(rules, lab) for rules, lab in zip(fired, labels) if lab["scenario"] == scenario]
+    rows = [(rules, lab) for rules, lab in zip(fired, labels, strict=False) if lab["scenario"] == scenario]
     assert rows, f"no {scenario} rows generated"
     baseline = {"DR-001", "DR-002", "DR-003", "DR-004"}
     for rules, lab in rows:
@@ -131,7 +131,7 @@ def test_baseline_rules_match_labels(big, scenario):
 def test_noisy_ghosts_are_ghosts_no_rule_catches(big):
     payroll, labels = big
     fired = _baseline_rules(payroll)
-    noisy = [rules for rules, lab in zip(fired, labels) if lab["scenario"] == "noisy_ghost"]
+    noisy = [rules for rules, lab in zip(fired, labels, strict=False) if lab["scenario"] == "noisy_ghost"]
     assert noisy and all(rules == set() for rules in noisy)
     assert all(lab["is_ghost"] == "1" for lab in labels if lab["scenario"] == "noisy_ghost")
 
@@ -146,7 +146,7 @@ def test_lookalikes_are_not_ghosts(big):
 def test_groups_have_one_genuine_member(big):
     payroll, labels = big
     groups = {}
-    for r, lab in zip(payroll, labels):
+    for r, lab in zip(payroll, labels, strict=False):
         if lab["scenario"] == "account_ring":
             groups.setdefault(r["bank_account"], []).append(lab["is_ghost"])
         elif lab["scenario"] == "duplicate_identity":
@@ -158,9 +158,13 @@ def test_groups_have_one_genuine_member(big):
 
 def test_ring_sizes_and_combo_rows(big):
     payroll, labels = big
-    ring_sizes = Counter(r["bank_account"] for r, lab in zip(payroll, labels) if lab["scenario"] == "account_ring")
+    ring_sizes = Counter(
+        r["bank_account"] for r, lab in zip(payroll, labels, strict=False) if lab["scenario"] == "account_ring"
+    )
     assert all(5 <= n <= 25 for n in ring_sizes.values())
-    small = Counter(r["bank_account"] for r, lab in zip(payroll, labels) if lab["scenario"] == "small_shared_account")
+    small = Counter(
+        r["bank_account"] for r, lab in zip(payroll, labels, strict=False) if lab["scenario"] == "small_shared_account"
+    )
     assert all(2 <= n <= 4 for n in small.values())
     combos = [lab for lab in labels if lab["expected_rules"] == "DR-004;DR-001"]
     assert combos  # some records hit two rules, so the combo bonus is exercised
@@ -169,11 +173,11 @@ def test_ring_sizes_and_combo_rows(big):
 def test_data_error_rows(big):
     payroll, labels = big
     by_scenario = {}
-    for r, lab in zip(payroll, labels):
+    for r, lab in zip(payroll, labels, strict=False):
         by_scenario.setdefault(lab["scenario"], []).append(r)
     assert all(r["salary"] == "0" for r in by_scenario["zero_salary"])
     assert all(date.fromisoformat(r["employment_date"]) > AS_OF for r in by_scenario["future_employment_date"])
-    others = [r for r, lab in zip(payroll, labels) if lab["scenario"] != "future_employment_date"]
+    others = [r for r, lab in zip(payroll, labels, strict=False) if lab["scenario"] != "future_employment_date"]
     assert all(date.fromisoformat(r["employment_date"]) <= AS_OF for r in others)
 
 
@@ -189,7 +193,7 @@ def test_default_file_passes_upload_validation(big):
 
 def test_with_errors_adds_invalid_rows():
     payroll, labels = _generate(rows=1_000, with_errors=True)
-    rows = {lab["scenario"]: r for r, lab in zip(payroll, labels)}
+    rows = {lab["scenario"]: r for r, lab in zip(payroll, labels, strict=False)}
     assert rows["unknown_bank"]["bank_name"] == make_sample.UNKNOWN_BANK
     assert not 0.0 <= float(rows["out_of_range_attendance"]["attendance_rate"]) <= 100.0
 
