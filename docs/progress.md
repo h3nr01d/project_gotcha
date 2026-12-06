@@ -29,7 +29,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ## Current focus
 
-- PRO-51: Ruff target is Python 3.12; lint and backend tests passed (PR pending).
+- PRO-51: Ruff target is Python 3.12; lint and backend tests passed (PR #12 open).
 - Close P1: decide the Python version (Q-014 / DEC-021), install dependencies, run `backend/tests` (QA-021), apply the migration to a Supabase project and check RLS and audit_log (QA-022), and run `scripts/check_jwt_mode.py`.
 - Founders: answer the "Answer first" questions in `open_questions.md`.
 - P2: the sample generator is ready (`sample_data/payroll_100.csv`). Next come the detection module (PRO-23) and masking (PRO-24), both Tech lead. Work is split by owner in Linear project P-PRO-1.
