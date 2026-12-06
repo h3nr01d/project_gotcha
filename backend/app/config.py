@@ -67,6 +67,6 @@ class Settings(BaseSettings):
         return self.max_upload_mb * 1024 * 1024
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     return Settings()

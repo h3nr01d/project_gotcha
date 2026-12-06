@@ -27,7 +27,7 @@ Diagrams are in `architecture.md`.
 | Layer | Choice | Kept / changed vs reference | Why |
 |---|---|---|---|
 | Backend framework | FastAPI | Kept (`reference/ghostbuster/backend/app/main.py`) | Typed, fast to build, OpenAPI docs |
-| Python | 3.12 (Proposed, DEC-021) | Changed: reference 3.11.9; step-1 venv 3.9 (EOL) | Supported runtime |
+| Python | 3.12 (Accepted, DEC-021) | Changed: reference 3.11.9; step-1 venv 3.9 (EOL) | Supported runtime |
 | Data processing | pandas, networkx | Kept, pins fixed (`pandas==2.03` was invalid) | Vectorised rules, graph components |
 | Database / auth | Supabase (Postgres + Auth) | Kept; now service-role backend only, RLS locked | Free tier, Postgres, managed auth |
 | Token verification | PyJWT with JWKS (HS256 fallback) | New | Supabase asymmetric keys (DEC-008) |
