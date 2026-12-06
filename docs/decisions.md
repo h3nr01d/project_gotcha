@@ -15,26 +15,31 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 |---|---|---|---|
 | DEC-001 | Keep the reference stack (FastAPI, Supabase, Next.js 16) | Accepted | 2026-12-02 |
 | DEC-002 | Rule-based, explainable detection instead of ML | Accepted | 2026-12-02 |
-| DEC-003 | Keep reference weights and thresholds for parity, in a RuleConfig | Accepted | 2026-12-02 |
-| DEC-004 | Squad as payment rail, mock mode by default | Accepted | 2026-12-02 |
+| DEC-003 | Configurable scoring weights and thresholds in RuleConfig | Accepted | 2026-12-06 |
+| DEC-004 | No money movement in the MVP | Accepted | 2026-12-06 |
 | DEC-005 | CSV upload as the ingestion channel for the MVP | Accepted | 2026-12-02 |
 | DEC-006 | Database-backed analysis jobs with leases | Accepted | 2026-12-02 |
 | DEC-007 | Backend-only data access; RLS on with no browser grants | Accepted | 2026-12-02 |
 | DEC-008 | JWT verification via JWKS, HS256 fallback | Accepted | 2026-12-02 |
 | DEC-009 | Roles in a table, looked up per request | Accepted | 2026-12-02 |
-| DEC-010 | Maker-checker payouts with expiring previews and a cap | Accepted | 2026-12-02 |
+| DEC-010 | Payout safeguards only if sandbox payouts return | Accepted | 2026-12-06 |
 | DEC-011 | Mask bank account numbers everywhere | Accepted | 2026-12-02 |
 | DEC-012 | Append-only audit log enforced in the database | Accepted | 2026-12-02 |
 | DEC-013 | Synthetic-only sample data from a generator script | Accepted | 2026-12-02 |
-| DEC-014 | Free-tier deployment for the pilot | Accepted | 2026-12-02 |
+| DEC-014 | Free-tier deployment with Render backend | Accepted | 2026-12-06 |
 | DEC-015 | `docs/` is the project's source of truth; BRD.md generates BRD.pdf | Accepted | 2026-12-02 |
-| DEC-016 | Single tenant per deployment for the MVP | Proposed | 2026-12-02 |
-| DEC-017 | Extended detection through new data sources in P8 | Proposed | 2026-12-02 |
-| DEC-018 | DR-005 stays informational (weight 0) until calibrated | Proposed | 2026-12-02 |
+| DEC-016 | Single tenant per deployment for the MVP | Accepted | 2026-12-06 |
+| DEC-017 | Extended detection through new data sources in P8 | Accepted | 2026-12-06 |
+| DEC-018 | DR-005 carries a low configurable weight | Accepted | 2026-12-06 |
 | DEC-019 | No silent defaults for missing or invalid values | Proposed | 2026-12-02 |
-| DEC-020 | Neutral product branding; no government insignia or film-franchise name | Proposed | 2026-12-02 |
+| DEC-020 | Gotcha working name; neutral branding | Accepted | 2026-12-06 |
 | DEC-021 | Move the backend to Python 3.12 | Accepted | 2026-12-06 |
 | DEC-022 | Ground-truth labels for synthetic data, kept outside the upload file | Proposed | 2026-12-02 |
+| DEC-023 | Nigerian public-sector pitch; employer-agnostic product | Accepted | 2026-12-06 |
+| DEC-024 | Report uncapped estimated annual exposure by risk class | Accepted | 2026-12-06 |
+| DEC-025 | Interim personal-data processing and retention gate | Accepted | 2026-12-06 |
+| DEC-026 | Minimum payroll fields, pay period and bank reference data | Accepted | 2026-12-06 |
+| DEC-027 | Escalation routing and in-app-only MVP status | Accepted | 2026-12-06 |
 
 ---
 
@@ -64,19 +69,19 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - Marketing must not claim "AI" for rules (RISK-016).
   - Rules need calibration against real outcomes.
 
-### DEC-003 Keep reference weights and thresholds for parity, in a RuleConfig
+### DEC-003 Configurable scoring weights and thresholds in RuleConfig
 
-- **Date:** 2026-12-02. **Status:** Accepted.
-- **Context:** the weights (50/40/30/45), combo +20 and thresholds 25/50 are hardcoded (`fraud_detector.py:24-40,99-104`).
-- **Decision:** keep the values in P2 so results match the reference; move them into a `RuleConfig` dataclass stored with each result (NFR-019).
-- **Consequences:** the known scoring issues (GAP-015) carry over until Q-006 is answered and a new DEC records changed weights.
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** reference weights and thresholds are hardcoded (`fraud_detector.py:24-40,99-104`); founders answered Q-006, Q-007 and Q-020.
+- **Decision:** use deployment-specific `RuleConfig` weights and thresholds. Strong single signals may reach HIGH_RISK; DR-005 carries a low weight. Defaults are illustrative and unsourced, not a claim about a real government scale. Defer the admin UI.
+- **Consequences:** exact numeric weights and thresholds are configuration values, not fixed by this decision; each result stores the values used (NFR-019).
 
-### DEC-004 Squad as payment rail, mock mode by default
+### DEC-004 No money movement in the MVP
 
-- **Date:** 2026-12-02. **Status:** Accepted.
-- **Context:** the reference integrates Squad payouts (`services/squad_service.py`) but defaults `MOCK_SQUAD=false` (`backend/.env.example`). Its `render.yaml` sets true.
-- **Decision:** keep Squad and default `MOCK_SQUAD=true`. Live transfers need an explicit opt-in. Responses state the mode (NFR-006). Implemented in `backend/app/config.py` (P1).
-- **Consequences:** if Q-004 concludes that Gotcha should only output an approved-payee list, P6 shrinks substantially.
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-004; client payroll systems already handle payment.
+- **Decision:** Gotcha does not move money in the MVP and stops at an approved/blocked payee list for client export. P6 is out of MVP. Payouts may return later only in sandbox mode.
+- **Consequences:** `MOCK_SQUAD=true` remains the default; no live payout path is in MVP.
 
 ### DEC-005 CSV upload as the ingestion channel for the MVP
 
@@ -117,21 +122,17 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Decision:** option 2. Revocation takes effect within a minute, without waiting for token expiry.
 - **Consequences:** one extra query per request (cached).
 
-### DEC-010 Maker-checker payouts with expiring previews and a cap
+### DEC-010 Payout safeguards only if sandbox payouts return
 
-- **Date:** 2026-12-02. **Status:** Accepted.
-- **Context:** the reference results page fires live transfers (`dry_run=false`) with no preview, no auth and no limit (`frontend/src/app/results/page.tsx:325-337`).
-- **Decision:**
-  - A preview must come first: it is stored with a hash and expires after 15 minutes.
-  - The executor must differ from the uploader and from any reviewer who cleared an included record.
-  - Total ≤ `MAX_PAYOUT_TOTAL_NAIRA`.
-  - Payouts are idempotent per (upload, employee).
-- **Consequences:** a payout needs at least two people. Fine for the target users; a solo demo needs two accounts.
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-004; payout execution is outside the MVP.
+- **Decision:** the preview, maker-checker, cap and idempotency controls apply only if payouts return in a future sandbox-only phase.
+- **Consequences:** this decision adds no payout functionality to the MVP.
 
 ### DEC-011 Mask bank account numbers everywhere
 
 - **Date:** 2026-12-02. **Status:** Accepted.
-- **Decision:** full numbers are read only inside the payout executor. API responses, UI, graph, exports, logs and audit records show `******1234`.
+- **Decision:** full numbers are used only by backend processing. API responses, UI, graph, exports, logs and audit records show `******1234`.
 - **Consequences:** investigators cannot search by full account number in the UI. Search by last four digits is Proposed.
 
 ### DEC-012 Append-only audit log enforced in the database
@@ -145,16 +146,16 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Date:** 2026-12-02. **Status:** Accepted.
 - **Context:** the reference ships a 10,000-row CSV, duplicated as `synthetic_payroll.csv.xls`. Names look realistic, and the upload page sample includes names resembling public figures and NIN-like numbers.
 - **Decision:** generate sample data with `scripts/make_sample.py`: obviously fake names, account numbers in a reserved range, fixed seed. Copy no reference rows.
+- **Consequences:** use seeded synthetic ghost patterns while no real payroll data is available. Do not use real personal data in development before a written agreement; any pilot remains gated by DEC-025.
 
-### DEC-014 Free-tier deployment for the pilot
+### DEC-014 Free-tier deployment with Render backend
 
-- **Date:** 2026-12-02. **Status:** Accepted.
+- **Date:** 2026-12-06. **Status:** Accepted.
 - **Context:** the reference has a `render.yaml` and a frontend `.env.production` pointing at a Railway URL. The deployment target is ambiguous.
 - **Decision:**
   - Frontend on Vercel or Netlify.
-  - Backend on Render (sleeps) or Cloud Run (CPU throttling); jobs survive either (DEC-006).
+  - Backend on Render; use Railway only if the hackathon app is confirmed live there. Check the idle-sleep plan before any pitch.
   - Supabase free.
-  - The final host is chosen in P7 (Q-013).
 
 ### DEC-015 `docs/` is the project's source of truth; BRD.md generates BRD.pdf
 
@@ -167,17 +168,17 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 
 ### DEC-016 Single tenant per deployment for the MVP
 
-- **Date:** 2026-12-02. **Status:** Proposed.
+- **Date:** 2026-12-06. **Status:** Accepted.
 - **Context:** the schema has no organisation column. The reference is single-tenant.
 - **Options:**
   1. One Supabase project and deployment per client.
   2. An `organisation_id` on every table now.
-- **Recommendation:** option 1 for the pilot, because it is simpler and gives stronger isolation. Add tenancy when a second client arrives.
-- **Consequences:** per-client deployment effort. Question Q-011.
+- **Decision:** one Supabase project for dev/demo now and one per client later; multi-tenancy is a deliberate later re-architecture.
+- **Consequences:** per-client deployment effort; no organisation column is added for the MVP.
 
 ### DEC-017 Extended detection through new data sources in P8
 
-- **Date:** 2026-12-02. **Status:** Proposed.
+- **Date:** 2026-12-06. **Status:** Accepted.
 - **Context:** the user brief asks for:
   - payments after termination;
   - HR and attendance mismatches;
@@ -186,16 +187,16 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - period-on-period changes.
 
   None of these is possible with the reference columns.
-- **Recommendation:**
-  - Add `payroll_period` to uploads and new tables `hr_records`, `attendance_records` and `salary_scales` (see `data_model.md` §4), loaded by the same upload and job pattern.
-  - Each rule runs only when its data is present.
-- **Consequences:** depends on what clients can export (Q-003). Do not start before P7 is complete (RISK-015).
+- **Decision:**
+  - Add `hr_records`, `attendance_records` and `salary_scales` (see `data_model.md` §4), loaded by the same upload and job pattern.
+  - Start with the minimum payroll fields; optional fields and extended data are used only when present, and dependent rules degrade gracefully.
+- **Consequences:** monthly `pay_period` is an MVP upload field per DEC-026; do not start extended data work before P7 is complete (RISK-015).
 
-### DEC-018 DR-005 stays informational (weight 0) until calibrated
+### DEC-018 DR-005 carries a low configurable weight
 
-- **Date:** 2026-12-02. **Status:** Proposed.
-- **Context:** the reference shows an attendance flag that adds no score (`fraud_detector.py:89-95`).
-- **Recommendation:** keep weight 0 for parity, but label it "informational" in the UI so reviewers know it did not affect the score. Decide a weight with Q-006.
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-006; the reference attendance flag adds no score (`fraud_detector.py:89-95`).
+- **Decision:** DR-005 carries a low, configurable weight rather than remaining informational at weight 0.
 
 ### DEC-019 No silent defaults for missing or invalid values
 
@@ -208,16 +209,16 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - Report data-quality counts per upload.
 - **Consequences:** some real files will be rejected that the reference accepted. The error messages must be clear.
 
-### DEC-020 Neutral product branding; no government insignia or film-franchise name
+### DEC-020 Gotcha working name; neutral branding
 
-- **Date:** 2026-12-02. **Status:** Proposed.
+- **Date:** 2026-12-06. **Status:** Accepted.
 - **Context:**
   - The reference sidebar footer reads as an official government product (`frontend/src/components/sidebar.tsx:100-104`).
   - The name "GhostBuster" is close to a well-known film trademark.
   - The rebuild uses "Gotcha" as a working name.
-- **Recommendation:**
+- **Decision:**
   - No government names or insignia unless a client authorises them in writing.
-  - Choose a final product name after a basic trademark search (Q-015).
+  - Keep "Gotcha" as the working name and avoid "GhostBuster"; check the domain and run a trademark search before a public pitch.
 
 ### DEC-021 Move the backend to Python 3.12
 
@@ -238,3 +239,36 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - a separate `labels.csv` (row, seeded scenario, is_ghost).
 
   Seed ghosts with realistic noise, so that not every ghost matches a rule and some legitimate rows look suspicious. Measure precision and recall per rule in tests.
+
+### DEC-023 Nigerian public-sector pitch; employer-agnostic product
+
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-001.
+- **Decision:** target federal and state Nigerian MDAs for the pitch, while keeping generic CSV upload and avoiding hardwired government systems.
+
+### DEC-024 Report uncapped estimated annual exposure by risk class
+
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-005; the reference's ₦300,000 cap is unexplained.
+- **Decision:** report separate HIGH_RISK and REVIEW_REQUIRED estimated annual exposure figures, without the cap; do not describe them as loss.
+
+### DEC-025 Interim personal-data processing and retention gate
+
+- **Date:** 2026-12-06. **Status:** Accepted (interim).
+- **Context:** founders answered Q-002, Q-008 and Q-009 pending legal advice and a real-data pilot.
+- **Decision:** use synthetic data during development; treat Gotcha as a processor assumption, require legal advice and a data processing agreement before real personal data, retain data until deployment deletion, and handle deletion requests manually.
+- **Consequences:** revisit retention before a real pilot; this is not legal advice.
+
+### DEC-026 Minimum payroll fields, pay period and bank reference data
+
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-003, Q-016 and Q-019.
+- **Decision:** support the minimum employee ID, name, bank, account number, salary and department fields; record a monthly pay period and gross monthly salary; use an active bank table seeded from a verified current CBN/NIBSS list. Unknown or inactive bank codes warn rather than reject rows.
+- **Consequences:** add `payout_supported` only if payouts return; optional-field rules run only when their data is present.
+
+### DEC-027 Escalation routing and in-app-only MVP status
+
+- **Date:** 2026-12-06. **Status:** Accepted.
+- **Context:** founders answered Q-017 and Q-018.
+- **Decision:** route ESCALATED cases to an approver with a mandatory note; use in-app status only, with no email notifications in the MVP.
+- **Consequences:** no turnaround target or evidence workflow is specified.

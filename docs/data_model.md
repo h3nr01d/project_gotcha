@@ -6,7 +6,7 @@
 - Reference schema: `reference/ghostbuster/HANDOFF.md` (SQL block).
 - Reference input: `reference/ghostbuster/backend/app/utils/csv_parser.py` and the sample CSV profile.
 
-Planned changes are marked **Proposed**.
+Accepted MVP decisions are reflected as the target model below; the current migration may need updates during implementation. Future work is marked **Proposed**.
 
 ## 1. Entity relationships
 
@@ -23,7 +23,7 @@ erDiagram
     AUTH_USERS ||--o{ AUDIT_LOG : acts
 ```
 
-## 2. Tables (current: 0001_init.sql)
+## 2. Tables (current schema and accepted MVP target)
 
 ### uploads: one payroll file, also the analysis job
 
@@ -31,6 +31,7 @@ erDiagram
 |---|---|---|
 | id | uuid PK | |
 | filename | text | not null |
+| pay_period | date | first day of the monthly pay period (DEC-026) |
 | total_rows | int | ≥ 0 |
 | status | text | `queued`, `processing`, `completed`, `failed` |
 | error | text | generic message only, never row data |
@@ -50,14 +51,14 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | row_number | int | 1-based CSV row; unique per upload; used in error reports |
 | employee_ref | text | CSV `id` column; unique per upload when present (reference discarded it) |
 | name | text | not null |
-| ministry | text | not null |
-| salary | numeric(14,2) | ≥ 0; monthly naira (Q-016) |
-| bank_account | text | full NUBAN; read only by the payout executor (DEC-011) |
+| department | text | not null (DEC-026) |
+| salary | numeric(14,2) | ≥ 0; gross monthly naira (DEC-026) |
+| bank_account | text | full NUBAN; backend processing only (DEC-011) |
 | bank_name | text | as supplied |
 | bank_code | text | not null; resolved from bank table (FR-003) |
 | biometric_id | text | nullable |
 | attendance_rate | numeric(5,2) | nullable (no 95.0 default: DEC-019) |
-| employment_date | date | nullable in schema; required by parser (DATA-001) |
+| employment_date | date | optional; DR-018 runs only when present |
 | fraud_score | numeric(5,2) | 0–100 |
 | classification | text | `VERIFIED`, `REVIEW_REQUIRED`, `HIGH_RISK` |
 | red_flags | jsonb | array of flags (format in `detection_rules.md` §3) |
@@ -73,18 +74,22 @@ Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id,
 |---|---|---|
 | upload_id | uuid unique → uploads | unique makes re-runs safe (fixes QA-020) |
 | total_employees, flagged_count | int | flagged = not VERIFIED |
-| estimated_loss | numeric(16,2) | formula under review (Q-005) |
+| estimated_annual_exposure | jsonb | separate uncapped HIGH_RISK and REVIEW_REQUIRED totals; not loss (DEC-024) |
 | classification_counts | jsonb | `{VERIFIED: n, REVIEW_REQUIRED: n, HIGH_RISK: n}` |
 | fraud_breakdown | jsonb | per-rule counts (real JSON object, not a string: QA-017) |
-| ministry_breakdown | jsonb | per-ministry totals and flagged counts |
+| department_breakdown | jsonb | per-department totals and flagged counts (DEC-026) |
 | analysis_duration_seconds, processed_at | | |
 | **Proposed P2:** rule_config jsonb, as_of date | | NFR-019, FR-013 |
 
 ### payout_previews
 
+Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-004).
+
 id, upload_id, created_by, employee_ids uuid[], total_kobo bigint, hash, created_at, expires_at (default +15 min), consumed_at, consumed_by.
 
 ### payouts
+
+Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-004).
 
 id, upload_id (FK **restrict**), employee_id (FK restrict), preview_id, transaction_reference (unique), amount_kobo > 0, status (`pending`, `success`, `failed`, `reversed`), mode (`mock`, `live`), executed_by, squad_response (redacted jsonb), created_at, updated_at (trigger).
 
@@ -108,14 +113,14 @@ Atomically sets the upload to `processing`, increments attempts and sets the lea
 |---|---|---|---|
 | DQ-01 | Required columns present | file | reject file (FR-002) |
 | DQ-02 | ≤ 50,000 data rows, ≤ MAX_UPLOAD_MB | file | reject (FR-001) |
-| DQ-03 | salary numeric and ≥ 0 | row | reject row with row number (DEC-019); salary = 0 is accepted but raises DR-018 and is not payable |
+| DQ-03 | salary numeric and ≥ 0 | row | reject row with row number (DEC-019); salary = 0 is accepted but raises DR-018 |
 | DQ-04 | bank_account 10 digits, kept as text | row | reject row |
-| DQ-05 | bank_name maps to a code, or bank_code valid | row | reject row (FR-003) |
+| DQ-05 | bank_name maps to a code, or bank_code valid | row | unknown or inactive bank code raises a data-quality warning (DEC-026) |
 | DQ-06 | employment_date ISO date, not in the future | row | reject if unparseable; future date → DR-018 flag |
 | DQ-07 | attendance_rate empty or 0–100 | row | reject if out of range |
 | DQ-08 | biometric placeholders (`0`, `N/A`, `NULL`, blank) treated as empty | row | normalise |
 | DQ-09 | employee_ref unique within the upload | file | reject duplicates with row numbers |
-| DQ-10 | Columns not used by any rule or payment are dropped | file | DATA-010 |
+| DQ-10 | Columns not used by any rule or MVP report are dropped | file | DATA-010 |
 
 ## 4. Proposed P8 additions (DEC-017)
 
@@ -129,15 +134,15 @@ erDiagram
 
 | Table / column | Fields | For rules |
 |---|---|---|
-| `uploads.payroll_period` (date, first of month), `uploads.kind` (`payroll`, `hr`, `attendance`) | | DR-009, DR-015 |
-| `hr_records` | upload_id, employee_ref, nin_hash, bvn_hash, date_of_birth, grade_level, step, employment_status, hire_date, exit_date, exit_reason, phone_norm, email_norm, address_norm, ministry | DR-007–DR-010, DR-012–DR-014, DR-016 |
+| `uploads.kind` (`payroll`, `hr`, `attendance`) | | DR-009, DR-015 |
+| `hr_records` | upload_id, employee_ref, nin_hash, bvn_hash, date_of_birth, grade_level, step, employment_status, hire_date, exit_date, exit_reason, phone_norm, email_norm, address_norm, department | DR-007–DR-010, DR-012–DR-014, DR-016 |
 | `attendance_records` | upload_id, employee_ref or biometric_id, period, days_expected, days_present, last_clock_in | DR-011 |
 | `salary_scales` | scale, grade_level, step, monthly_min, monthly_max, effective_from | DR-012 |
 
 NIN and BVN are stored as keyed hashes (HMAC with a server secret) for matching. Raw values are not stored [Proposed, to record as a DEC in P8].
 
-## 5. Retention (Proposed, Q-008)
+## 5. Retention (interim, DEC-025)
 
-- `uploads` cascade to `employees`, `analysis_results` and `payout_previews`.
-- `payouts` restrict deletion of an upload that has payouts, so payout records must be archived or retained per finance rules first.
+- Retain data until the deployment is deleted; handle deletion requests manually.
+- `payout_previews` and `payouts` are reserved for a future sandbox phase and are not used in the MVP.
 - `audit_log` is never deleted by the app (DEC-012), which is why it must hold masked, minimal data.
