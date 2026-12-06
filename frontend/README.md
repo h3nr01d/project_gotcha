@@ -1,3 +1,26 @@
+# Gotcha frontend
+
+Next.js 16 app. Data comes only from the backend; Supabase is used only for sign-in (magic link).
+
+## Environment
+
+Put these in `frontend/.env.local` (git-ignored). They are inlined at build time.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (auth only) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key (auth only; tables are closed to it) |
+| `NEXT_PUBLIC_API_URL` | Backend base URL, default `http://localhost:8000` |
+
+Without the Supabase variables, every page redirects to `/login`, which says sign-in is not configured.
+In Supabase Auth settings, add `<site>/auth/callback` to the allowed redirect URLs.
+
+## Scripts
+
+`npm run dev`, `npm run lint`, `npm test` (vitest), `npm run build`.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

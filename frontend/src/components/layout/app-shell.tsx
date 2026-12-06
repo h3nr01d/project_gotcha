@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Sidebar } from "@/components/layout/sidebar";
 import { activeNavItem } from "@/lib/nav";
 
@@ -48,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-sm text-app-muted">
             Gotcha <span aria-hidden>/</span> <span className="text-white">{title}</span>
           </p>
+          <SignOutButton />
         </header>
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none md:px-8">
           {children}
