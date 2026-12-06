@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
 
@@ -96,7 +97,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Payout UI
 
 ### P7 Deployment and CI (PRO-11)
-- [ ] Dockerfile, env examples
+- [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
 - [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
 - [ ] DEPLOY.md, README; E2E on deployed stack
 
