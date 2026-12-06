@@ -38,7 +38,7 @@ These change the direction of the project.
 | Q-011 | Is one deployment (one Supabase project) per client acceptable for the pilot? | Schema has no organisation column. | Tech lead | DEC-016 | Open | | |
 | Q-012 | Is the hackathon Supabase project named in `reference/ghostbuster/HANDOFF.md` still live? Does it hold data? Were any keys ever committed in the reference repo's git history? | Credential and data hygiene (RISK-014). | Tech lead | NFR-018 | Open | | |
 | Q-013 | Final backend host: Render, Cloud Run, or Railway? | Reference has `render.yaml` and a frontend `.env.production` pointing at Railway. | Tech lead | P7, DEC-014 | Open | | |
-| Q-014 | Upgrade the backend from Python 3.9 to 3.12 now? | Step-1 venv is 3.9 (EOL); reference used 3.11.9; step-1 tests not yet run. | Tech lead | DEC-021, NFR-020 | Open | | |
+| Q-014 | Upgrade the backend from Python 3.9 to 3.12 now? | Step-1 venv is 3.9 (EOL); reference used 3.11.9; step-1 tests not yet run. | Tech lead | DEC-021, NFR-020 | Answered | Resolved: see DEC-021 | 2026-12-06 |
 | Q-015 | Final product name? "Gotcha" is a working name; "GhostBuster" risks trademark confusion. | Branding, domain, UI. | Founders | DEC-020 | Open | | |
 | Q-016 | Is one upload one monthly pay run? Is `salary` gross or net monthly pay? | Affects estimated loss, DR-003/DR-012 thresholds and payout amounts. | Client / Product lead | A-2, DATA-003, DATA-008 | Open | | |
 | Q-017 | What happens to ESCALATED cases: who receives them, what evidence is gathered (HR confirmation, physical verification), and what turnaround is expected? | Review workflow has 4 statuses only. | Client / Product lead | FR-024, BRD §10.2 | Open | | |
