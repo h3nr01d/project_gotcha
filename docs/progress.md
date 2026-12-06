@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-05 by Claude (PRO-45 CI workflow)
 **Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
 **Last updated:** 2026-12-05 by Claude (PRO-25 sample generator, PR open)
 **Overall status:** 🟡 P1 code committed, unverified; P2 next
@@ -87,7 +88,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples
-- [ ] GitHub Actions (pytest, ruff, secret scan, lint, build)
+- [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
 - [ ] DEPLOY.md, README; E2E on deployed stack
 
 ## Next steps
