@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
@@ -84,6 +85,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ### P4 Frontend core (PRO-8)
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
+- [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
 - [ ] Upload (correct template), uploads list, results, cases, case detail
 - [ ] Masked CSV export; lint + build pass
 

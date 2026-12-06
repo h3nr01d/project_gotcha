@@ -1,0 +1,133 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const backendFetch = vi.fn();
+vi.mock("@/lib/backend", () => ({ backendFetch: (...a: unknown[]) => backendFetch(...a) }));
+
+import { ApiError, MAX_EMPLOYEE_PAGE, api, errorMessage } from "./api";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+describe("api client", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("lists uploads with default paging", async () => {
+    backendFetch.mockResolvedValue(json({ items: [], total: 0, limit: 20, offset: 0 }));
+    const page = await api.listUploads();
+    expect(backendFetch).toHaveBeenCalledWith("/api/uploads?limit=20&offset=0", {});
+    expect(page.total).toBe(0);
+  });
+
+  it("builds employee filters, drops empty ones and caps the page size", async () => {
+    backendFetch.mockResolvedValue(json({ items: [], total: 0, limit: 500, offset: 0 }));
+    await api.listEmployees("u/1", {
+      classification: "HIGH_RISK",
+      rule: "",
+      review_status: "OPEN",
+      limit: 9999,
+      offset: -5,
+      sort_by: "fraud_score",
+      sort_order: "desc",
+    });
+    const url = new URL(backendFetch.mock.calls[0][0], "http://x");
+    expect(url.pathname).toBe("/api/uploads/u%2F1/employees");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      classification: "HIGH_RISK",
+      review_status: "OPEN",
+      sort_by: "fraud_score",
+      sort_order: "desc",
+      limit: String(MAX_EMPLOYEE_PAGE),
+      offset: "0",
+    });
+  });
+
+  it.each([
+    ["getUpload", () => api.getUpload("abc"), "/api/uploads/abc"],
+    ["getAnalysis", () => api.getAnalysis("abc"), "/api/uploads/abc/analysis"],
+    ["getEmployee", () => api.getEmployee("e1"), "/api/employees/e1"],
+  ])("%s hits the contract path", async (_n, call, path) => {
+    backendFetch.mockResolvedValue(json({}));
+    await call();
+    expect(backendFetch.mock.calls[0][0]).toBe(path);
+  });
+
+  it("unwraps the bank list", async () => {
+    backendFetch.mockResolvedValue(json({ items: [{ code: "TEST-001", name: "Example Bank" }] }));
+    expect(await api.listBanks()).toEqual([{ code: "TEST-001", name: "Example Bank" }]);
+  });
+
+  it("uploads multipart with field `file`", async () => {
+    backendFetch.mockResolvedValue(json({ id: "u1", status: "queued" }, 202));
+    const file = new File(["employee_id\n"], "synthetic.csv", { type: "text/csv" });
+    const up = await api.createUpload(file);
+    const [path, init] = backendFetch.mock.calls[0];
+    expect(path).toBe("/api/uploads");
+    expect(init.method).toBe("POST");
+    expect((init.body as FormData).get("file")).toBeInstanceOf(File);
+    expect(up.status).toBe("queued");
+  });
+
+  it("raises ApiError with error_id and a safe message", async () => {
+    backendFetch.mockResolvedValue(json({ detail: "Upload not found", status_code: 404, error_id: "err-1" }, 404));
+    const err = await api.getUpload("x").catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 404, detail: "Upload not found", errorId: "err-1" });
+    expect(errorMessage(err)).toBe("Upload not found (reference err-1)");
+  });
+
+  it("keeps validation field errors", async () => {
+    const detail = [{ loc: ["query", "limit"], msg: "too large", type: "value_error" }];
+    backendFetch.mockResolvedValue(json({ detail, status_code: 422 }, 422));
+    const err = await api.listUploads().catch((e) => e);
+    expect(err.detail).toBe("Some fields are invalid.");
+    expect(err.fieldErrors).toEqual(detail);
+  });
+
+  it("falls back to a generic message for non-JSON errors", async () => {
+    backendFetch.mockResolvedValue(new Response("<html>bad gateway</html>", { status: 500 }));
+    const err = await api.getUpload("x").catch((e) => e);
+    expect(err.detail).toBe("Something went wrong on the server.");
+    expect(err.errorId).toBeNull();
+  });
+
+  it("retries a GET on 503 then succeeds", async () => {
+    backendFetch.mockResolvedValueOnce(new Response("", { status: 503 })).mockResolvedValueOnce(json({ id: "a" }));
+    const p = api.getUpload("a");
+    await vi.runAllTimersAsync();
+    expect(await p).toEqual({ id: "a" });
+    expect(backendFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries a GET on a network error at most twice", async () => {
+    backendFetch.mockRejectedValue(new TypeError("Failed to fetch"));
+    const p = api.getUpload("a").catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await p).toBeInstanceOf(TypeError);
+    expect(backendFetch).toHaveBeenCalledTimes(3);
+    expect(errorMessage(await p)).toMatch(/Could not reach the server/);
+  });
+
+  it("never retries a write", async () => {
+    backendFetch.mockResolvedValue(new Response("", { status: 503 }));
+    const p = api.createUpload(new File(["x"], "a.csv")).catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect((await p).status).toBe(503);
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("never retries a write after a network error", async () => {
+    backendFetch.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(api.createUpload(new File(["x"], "a.csv"))).rejects.toBeInstanceOf(TypeError);
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry 4xx", async () => {
+    backendFetch.mockResolvedValue(json({ detail: "Forbidden", status_code: 403 }, 403));
+    await expect(api.getUpload("a")).rejects.toMatchObject({ status: 403 });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+});
