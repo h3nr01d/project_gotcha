@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-12-05 by Claude (PRO-45 CI workflow)
 **Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
-**Last updated:** 2026-12-05 by Claude (PRO-25 sample generator, PR open)
+**Last updated:** 2026-12-06 by Henry (PRO-31 API response shapes)
 **Overall status:** 🟡 P1 code committed, unverified; P2 next
 **Current phase:** P1 sign-off (run tests, apply migration), then P2 Detection core
 
@@ -29,6 +29,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ## Current focus
 
+- PRO-31: API response contract documented; examples validated.
 - Close P1: decide the Python version (Q-014 / DEC-021), install dependencies, run `backend/tests` (QA-021), apply the migration to a Supabase project and check RLS and audit_log (QA-022), and run `scripts/check_jwt_mode.py`.
 - Founders: answer the "Answer first" questions in `open_questions.md`.
 - P2: the sample generator is ready (`sample_data/payroll_100.csv`). Next come the detection module (PRO-23) and masking (PRO-24), both Tech lead. Work is split by owner in Linear project P-PRO-1.

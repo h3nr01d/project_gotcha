@@ -19,6 +19,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ### Changed
 - `BRD.pdf` now lives at `resource/BRD.pdf`; `scripts/build_brd_pdf.py` writes it there.
+- Published the PRO-31 API request/response contract and its open points.
 
 ## [0.1.1] - 2026-12-02
 
