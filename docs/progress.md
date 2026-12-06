@@ -80,7 +80,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] API tests
 
 ### P4 Frontend core (PRO-8)
-- [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-030; PR open, live magic-link test waits on PRO-20)
+- [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] Upload (correct template), uploads list, results, cases, case detail
 - [ ] Masked CSV export; lint + build pass
 
