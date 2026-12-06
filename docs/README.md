@@ -61,7 +61,7 @@ This folder is the project's source of truth for what we are building, why, and 
 
 **Origin tags:** `Existing` (found in `reference/`, with path), `Approved` (agreed by the founders), `Proposed` (recommended, not yet agreed), `[ASSUMPTION]` (inferred; each one has a `Q-` entry).
 
-**Owners:** `Product lead` and `Tech lead` are role placeholders. Write here who is who: Product lead = _[name]_, Tech lead = _[name]_.
+**Owners:** `Product lead` and `Tech lead` are role placeholders. Write here who is who: Product lead = adesokanadebare, Tech lead = Henry Okwudili. Linear tracks who owns each task (project P-PRO-1).
 
 **Requirement statuses:** `Proposed` → `Approved` → `In Progress` → `Done`.
 
