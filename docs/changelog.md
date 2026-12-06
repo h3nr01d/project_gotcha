@@ -19,6 +19,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ### Changed
 - `BRD.pdf` now lives at `resource/BRD.pdf`; `scripts/build_brd_pdf.py` writes it there.
+- Set backend Ruff target to Python 3.12 per DEC-021 and updated the stale CI comment (PRO-51).
 
 ## [0.1.1] - 2026-12-02
 
