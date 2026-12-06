@@ -1,5 +1,7 @@
 # Progress
 
+**Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
+
 **Last updated:** 2026-12-05 by Claude (PRO-45 CI workflow)
 **Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
 **Last updated:** 2026-12-05 by Claude (PRO-25 sample generator, PR open)
@@ -73,7 +75,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] API tests
 
 ### P4 Frontend core (PRO-8)
-- [ ] Scaffold, theme, login, route guard
+- [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34)
 - [ ] Upload (correct template), uploads list, results, cases, case detail
 - [ ] Masked CSV export; lint + build pass
 
