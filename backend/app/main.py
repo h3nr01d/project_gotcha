@@ -9,9 +9,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.config import get_settings
+from app.deps import limiter
 
 VERSION = "0.1.0"
 
@@ -24,6 +26,7 @@ logger = logging.getLogger("gotcha")
 settings = get_settings()
 
 app = FastAPI(title="Gotcha API", description="Payroll fraud auditor", version=VERSION)
+app.state.limiter = limiter  # endpoints opt in with @limiter.limit(UPLOAD_LIMIT) etc. (NFR-011)
 
 app.add_middleware(
     CORSMiddleware,
@@ -59,6 +62,15 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
         status_code=exc.status_code,
         content={"detail": exc.detail, "status_code": exc.status_code},
         headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many requests, try again shortly", "status_code": 429},
+        headers={"Retry-After": "60"},
     )
 
 

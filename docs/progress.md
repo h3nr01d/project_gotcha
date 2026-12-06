@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
 **Last updated:** 2026-12-05 by Claude (PRO-25 sample generator, PR open)
 **Overall status:** 🟡 P1 code committed, unverified; P2 next
 **Current phase:** P1 sign-off (run tests, apply migration), then P2 Detection core
@@ -64,7 +65,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
 
 ### P3 Ingestion, jobs and API (PRO-7)
-- [ ] Auth deps (JWKS/HS256), roles, rate limits
+- [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer

@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- `backend/app/deps.py`: JWKS token verification with HS256 fallback, `current_user` with a 60 s role cache, `require_role`, and per-user slowapi limits (uploads 5/min, payouts 3/min) with a JSON 429 handler (FR-041, FR-042, NFR-001, NFR-011, DEC-008, DEC-009, PRO-28).
 - `scripts/make_sample.py`: deterministic synthetic payroll generator with a ground-truth labels file, seeded fraud, noisy ghosts and legitimate lookalikes; committed 100-row sample in `sample_data/`; 26 tests in `backend/tests/test_make_sample.py` (DATA-005, DEC-013, DEC-022, PRO-25).
 
 ### Changed
