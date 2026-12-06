@@ -73,7 +73,8 @@ Every Must requirement in `requirements.csv` needs at least one test named after
   - log-normal salary around ₦290,000 median, range ₦80,000–₦1,500,000;
   - employment dates over 10 years;
   - attendance mostly 85–99%.
-- **Seeded scenarios**, with counts configurable and each written to `labels.csv` (`row_number, scenario, is_ghost`):
+- **Seeded scenarios**, with counts configurable and each written to the labels file (`row_number, employee_id, scenario, is_ghost, expected_rules`). `is_ghost = 1` marks a fraudulent record that should be flagged (a ghost or a padded salary). In a shared-account or shared-biometric group, the first record is the genuine one (`is_ghost = 0`).
+- **Built (PRO-25):** `python3 scripts/make_sample.py [--rows N] [--seed S] [--as-of YYYY-MM-DD] [--scenario NAME=COUNT] [--with-errors]` writes `sample_data/payroll_<rows>.csv` and `payroll_<rows>_labels.csv`. Only the 100-row pair is committed; regenerate the 10,000-row pair locally. Rows that fail upload validation (out-of-range attendance, unknown bank) appear only with `--with-errors`, so the default file always uploads. On the default 10,000-row file, the baseline thresholds flag 826 records: precision 0.83, recall 0.81. The detector benchmark (PRO-26) must reproduce these numbers.
 
 | Scenario | Seeds | Expected rule |
 |---|---|---|
