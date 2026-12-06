@@ -4,6 +4,7 @@
 
 **Last updated:** 2026-12-05 by Claude (PRO-45 CI workflow)
 **Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
+**Last updated:** 2026-12-06 by Henry (PRO-31 API response shapes)
 **Last updated:** 2026-12-06 by Henry (PRO-51 Python 3.12 Ruff target)
 **Last updated:** 2026-12-06 by Henry (PRO-19 / DEC-021)
 **Overall status:** 🟡 P1 code committed, unverified; P2 next
@@ -30,6 +31,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ## Current focus
 
+- PRO-31: API response contract documented; examples validated.
 - PRO-51: Ruff target is Python 3.12; lint and backend tests passed (PR #12 open).
 - PRO-12: Done — Python 3.12 recorded as DEC-021; Q-014 resolved.
 - PRO-19: In Review — Ruff UP011 fixed; lint and backend tests verified.
