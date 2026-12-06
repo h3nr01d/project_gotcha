@@ -1,6 +1,11 @@
 # Progress
 
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
+**Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
+
+**Last updated:** 2026-12-05 by Claude (PRO-45 CI workflow)
+**Last updated:** 2026-12-05 by Claude (PRO-28 auth dependencies)
+**Last updated:** 2026-12-05 by Claude (PRO-25 sample generator, PR open)
 **Overall status:** 🟡 P1 code committed, unverified; P2 next
 **Current phase:** P1 sign-off (run tests, apply migration), then P2 Detection core
 
@@ -12,7 +17,7 @@
 |---|---|---|---|---|
 | P0 | Documentation bootstrap | – | ✅ Done | 2026-12-02 |
 | P1 | Foundation: skeleton, schema, backend shell | PRO-5 | 🟡 Code committed (c4f5637), verification pending | |
-| P2 | Detection core | PRO-6 | ⬜ Not started | |
+| P2 | Detection core | PRO-6 | 🟡 Sample generator built (PRO-25); detection module next | |
 | P3 | Ingestion, jobs and API | PRO-7 | ⬜ Not started | |
 | P4 | Frontend core | PRO-8 | ⬜ Not started | |
 | P5 | Reviews and network graph | PRO-9 | ⬜ Not started | |
@@ -27,6 +32,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 - Close P1: decide the Python version (Q-014 / DEC-021), install dependencies, run `backend/tests` (QA-021), apply the migration to a Supabase project and check RLS and audit_log (QA-022), and run `scripts/check_jwt_mode.py`.
 - Founders: answer the "Answer first" questions in `open_questions.md`.
+- P2: the sample generator is ready (`sample_data/payroll_100.csv`). Next come the detection module (PRO-23) and masking (PRO-24), both Tech lead. Work is split by owner in Linear project P-PRO-1.
 
 ## Blockers
 
@@ -58,12 +64,12 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P2 Detection core (PRO-6)
 - [ ] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of
 - [ ] `domain/masking.py`
-- [ ] `scripts/make_sample.py` + labels.csv
+- [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
 
 ### P3 Ingestion, jobs and API (PRO-7)
-- [ ] Auth deps (JWKS/HS256), roles, rate limits
+- [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer
@@ -85,7 +91,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples
-- [ ] GitHub Actions (pytest, ruff, secret scan, lint, build)
+- [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
 - [ ] DEPLOY.md, README; E2E on deployed stack
 
 ## Next steps
