@@ -19,6 +19,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ### Changed
 - `BRD.pdf` now lives at `resource/BRD.pdf`; `scripts/build_brd_pdf.py` writes it there.
+- Fixed Ruff UP011 in backend settings and client; accepted DEC-021 (Python 3.12) and resolved Q-014 (PRO-19/PRO-12).
 
 ## [0.1.1] - 2026-12-02
 
