@@ -1,0 +1,50 @@
+"use client";
+
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import type { MinistryBar } from "@/lib/results";
+
+const AXIS = { fill: "rgba(255,255,255,0.62)", fontSize: 12 };
+
+export function MinistryChart({ data }: { data: MinistryBar[] }) {
+  return (
+    <figure className="rounded-xl border border-app-border bg-white/[0.02] p-4">
+      <figcaption className="mb-3 text-sm font-medium text-white">Flagged records by ministry</figcaption>
+      <div aria-hidden className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+            <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.08)" />
+            <XAxis type="number" allowDecimals={false} tick={AXIS} stroke="rgba(255,255,255,0.2)" />
+            <YAxis type="category" dataKey="ministry" width={140} tick={AXIS} stroke="rgba(255,255,255,0.2)" />
+            <Tooltip
+              cursor={{ fill: "rgba(255,255,255,0.04)" }}
+              contentStyle={{ background: "#0d1426", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8 }}
+            />
+            <Legend wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,0.62)" }} />
+            <Bar dataKey="flagged" name="Flagged" stackId="a" fill="#ff5c77" />
+            <Bar dataKey="clear" name="Not flagged" stackId="a" fill="rgba(255,255,255,0.18)" radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <table className="sr-only">
+        <caption>Flagged records by ministry</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ministry</th>
+            <th scope="col">Flagged</th>
+            <th scope="col">Employees</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.ministry}>
+              <th scope="row">{d.ministry}</th>
+              <td>{d.flagged}</td>
+              <td>{d.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
