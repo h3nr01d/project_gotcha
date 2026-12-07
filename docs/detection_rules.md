@@ -8,31 +8,25 @@ Status: **Existing** means implemented in `reference/ghostbuster/backend/app/ser
 
 | Item | Value | Origin |
 |---|---|---|
-| Weights | DR-001 50, DR-002 40, DR-003 30, DR-004 45, DR-005 0 | Existing `fraud_detector.py:30-35` |
-| Combo bonus | +20 if ≥ 2 of DR-001..DR-004 fire | Existing `fraud_detector.py:37-38` |
+| Weights | Per-deployment RuleConfig; strong single signals may reach HIGH_RISK; DR-005 has low weight | DEC-028, DEC-018 |
+| Combo bonus | Configured bonus when the configured minimum number of scored rules fire | RuleConfig |
 | Cap | 100 | Existing `fraud_detector.py:40` |
-| HIGH_RISK | score ≥ 50 | Existing `fraud_detector.py:99-104` |
-| REVIEW_REQUIRED | 25 ≤ score < 50 | Existing |
-| VERIFIED | score < 25 | Existing |
+| HIGH_RISK | Per-deployment RuleConfig threshold | DEC-028 |
+| REVIEW_REQUIRED | Per-deployment RuleConfig threshold | DEC-028 |
+| VERIFIED | Below the configured review threshold | DEC-028 |
 | Flagged | classification ≠ VERIFIED | Approved (FR-021) |
 
 **Worked examples**
 
 | Record | Rules fired | Calculation | Score | Class |
 |---|---|---|---|---|
-| EMP-A | DR-001 | 50 | 50 | HIGH_RISK |
-| EMP-B | DR-004 | 45 | 45 | REVIEW_REQUIRED |
-| EMP-C | DR-002 + DR-004 | 40 + 45 + 20 = 105 → cap | 100 | HIGH_RISK |
-| EMP-D | DR-003 | 30 | 30 | REVIEW_REQUIRED |
-| EMP-E | DR-005 only | 0 (flag only attached when record is already flagged, so EMP-E shows no flag) | 0 | VERIFIED |
+| EMP-A | DR-001 | RuleConfig weight | Configured score | Depends on configured thresholds |
+| EMP-B | DR-004 | RuleConfig weight | May meet HIGH_RISK threshold alone | HIGH_RISK when configured to do so |
+| EMP-C | DR-002 + DR-004 | Configured weights + combo bonus, capped at 100 | Configured score | Depends on configured thresholds |
+| EMP-D | DR-003 | RuleConfig weight | Configured score | Depends on configured thresholds |
+| EMP-E | DR-005 only | Low RuleConfig weight | Configured score | Depends on configured thresholds |
 
-**Known design issues (carried into P2 for parity, to decide in Q-006):**
-
-- No single rule except DR-001 reaches HIGH_RISK. An account receiving 23 salaries (seen in the reference sample) is only REVIEW_REQUIRED (GAP-015).
-- DR-005 appears as a red flag but adds nothing to the score, so users see a flag that does not change anything.
-- The combo bonus counts only DR-001..DR-004.
-
-**Proposed rule configuration (`RuleConfig`, P2):** weights, thresholds (`ghost_attendance_min=99.0`, `attendance_anomaly_min=99.5`, `salary_hard_max=800000`, `salary_new_hire_max=600000`, `new_hire_days=365`, `shared_account_min=5`, `combo_bonus=20`, `combo_min_rules=2`, `high_risk_min=50`, `review_min=25`, `loss_salary_cap=300000`, `loss_months=12`). Stored with each result (NFR-019).
+**Rule configuration (`RuleConfig`, P2):** weights and classification thresholds are deployment-specific. Generic defaults, including salary thresholds such as `salary_hard_max=800000` and `salary_new_hire_max=600000`, are illustrative and unsourced, not a claim about a real government scale. Other thresholds include `ghost_attendance_min=99.0`, `attendance_anomaly_min=99.5`, `new_hire_days=365`, and `shared_account_min=5`. Store the configuration with each result (NFR-019). Annual exposure uses uncapped gross monthly salary × 12, by risk class (DEC-024).
 
 **Measured on the reference synthetic file (10,000 rows, as-of 2026-12-02):**
 
@@ -105,14 +99,14 @@ Each rule lists: purpose, data required, logic, red-flag text, examples, edge ca
 - **Examples:** five records with account `…4821` at the same bank → all five fire. Four records → no fire (see DR-006).
 - **Edge cases:** leading zeros lost if the account is parsed as a number. Keep it as text (DATA-003; the reference casts to `str` after pandas has already parsed it, `csv_parser.py:58`).
 - **False positives:** payroll paying a cooperative or loan account directly.
-- **Tests:** 4 vs 5 holders; same number at two banks (Proposed: not grouped); leading zeros preserved; evidence masked.
+- **Weight:** configurable and may reach the HIGH_RISK threshold on its own (DEC-028).
+- **Tests:** 4 vs 5 holders; same number at two banks (Proposed: not grouped); leading zeros preserved; evidence masked; a configured weight can independently reach HIGH_RISK.
 
 ### DR-005 ATTENDANCE_ANOMALY: attendance statistically improbable
 
-- **Status:** Existing, flag only (`fraud_detector.py:89-95`). Phase P2.
-- **Logic:** `attendance_rate > 99.5`; weight 0; only attached to records flagged by another rule (flags are generated only for flagged rows, `fraud_detector.py:115-117`).
-- **Decision pending:** keep informational (DEC-018, Proposed) or give it a weight (Q-006). In the sample, 361 rows exceed 99.5%.
-- **Tests:** flag present only alongside another rule; no score change.
+- **Status:** Existing rule, weighted in the rebuild (DEC-018). Phase P2.
+- **Logic:** `attendance_rate > 99.5`; low configurable weight. In the sample, 361 rows exceed 99.5%.
+- **Tests:** low weight contributes to score when the rule fires.
 
 ### DR-006 SHARED_ACCOUNT_SMALL: bank account shared by 2–4 records
 
@@ -194,14 +188,14 @@ Each rule lists: purpose, data required, logic, red-flag text, examples, edge ca
 ### DR-016 SERVICE_LIMIT_EXCEEDED: past retirement age or maximum service
 
 - **Status:** Proposed, P8.
-- **Logic:** at period start, `age ≥ 60` OR `service years ≥ 35` [ASSUMPTION: general Nigerian public-service rule; sector overrides in config, e.g. higher limits for teachers and academics; confirm with the client: Q-020].
+- **Logic:** at period start, compare age or service years with generic, configurable limits. Defaults are illustrative and unsourced; do not claim they match a real government scale (DEC-028).
 - **Tests:** birthday on period start, sector override.
 
 ### DR-017 ACCOUNT_NAME_MISMATCH: bank account name differs from payroll name
 
 - **Status:** Proposed, P8. The Squad lookup client exists in the reference (`squad_service.py:63-139`) but no flow calls it.
-- **Logic:** lookup per payout candidate (rate-limited, cached per upload); token-set similarity < 0.8 [ASSUMPTION] fires. A failed lookup gives "unknown" and does not fire, but the record is listed in the payout preview issues.
-- **Cost note:** a lookup per record per month may have a fee or rate limit with Squad (Q-004).
+- **Logic:** for a future sandbox-only integration, lookup per candidate (rate-limited, cached per upload); token-set similarity < 0.8 [ASSUMPTION] fires. A failed lookup gives "unknown" and does not fire.
+- **Scope note:** this integration is outside the MVP (DEC-029).
 - **Tests:** reordered names (no fire), different person (fire), lookup failure (unknown).
 
 ### DR-018 DATA_INTEGRITY: implausible or missing key values

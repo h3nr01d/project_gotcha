@@ -1,6 +1,6 @@
 # Architecture
 
-Target architecture for the rebuild (P1–P7, Approved), with P8 extensions marked. Diagrams use Mermaid; GitHub and VS Code render them. Decisions are in `decisions.md`; module layout is in `implementation_plan.md` §3.
+Target MVP architecture (P1–P5 and P7; P6 payouts deferred), with P8 extensions marked. Diagrams use Mermaid; GitHub and VS Code render them. Decisions are in `decisions.md`; module layout is in `implementation_plan.md` §3.
 
 ## 1. System context
 
@@ -8,12 +8,11 @@ Target architecture for the rebuild (P1–P7, Approved), with P8 extensions mark
 flowchart LR
     PO[Payroll Officer] -->|upload payroll CSV| G
     AU[Auditor / Investigator] -->|review flagged cases| G
-    AP[Payment Approver] -->|preview + execute payouts| G
+    AP[Approver] -->|review escalated cases| G
     AD[Admin] -->|grant roles| G
     HR[HR Officer] -.->|HR master, attendance P8| G
     G[Gotcha]
-    G -->|transfers, requery, account lookup| SQ[(Squad payout API)]
-    SQ -->|signed webhook| G
+    G -->|approved / blocked payee list| PO
     G -->|sign-in| SA[(Supabase Auth)]
     G -->|data| DB[(Supabase Postgres)]
 ```
@@ -23,13 +22,12 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Browser
-      FE[Next.js 16 app<br/>login, upload, results, cases, payouts]
+      FE[Next.js 16 app<br/>login, upload, results, cases, export]
     end
     subgraph Backend[FastAPI service]
       API[api/*<br/>auth, roles, rate limits]
       DOM[domain/*<br/>parsing, detection, network, masking<br/>pure functions]
       JOB[services/jobs<br/>enqueue, run_analysis, recover]
-      SQS[services/squad]
       AUD[services/audit]
       REPO[db/repository]
     end
@@ -42,13 +40,11 @@ flowchart TB
     API -->|verify token via JWKS| AUTH
     API --> DOM
     API --> JOB
-    API --> SQS
     API --> AUD
     JOB --> DOM
     JOB --> REPO
     AUD --> REPO
     REPO -->|service-role key| PG
-    SQS -->|HTTPS| SQUAD[(Squad)]
 ```
 
 Key properties:
@@ -114,9 +110,9 @@ stateDiagram-v2
     CONFIRMED_GHOST --> OPEN: reopened (audited)
 ```
 
-Every transition writes `employee.reviewed` to `audit_log`. Allowed transitions are Proposed, to be confirmed in P5 (Q-017).
+Every transition writes `employee.reviewed` to `audit_log`. ESCALATED cases route to an approver and require a note (DEC-027).
 
-## 6. Payout flow (maker-checker)
+## 6. Deferred payout flow (future sandbox only; not MVP)
 
 ```mermaid
 sequenceDiagram
@@ -143,9 +139,9 @@ sequenceDiagram
 | Data | Where it lives | Who sees it | Protection |
 |---|---|---|---|
 | Payroll rows (names, salaries, accounts) | `employees` | Backend only; UI via API with masking | RLS lockdown, roles, masking (NFR-002, NFR-003) |
-| Full account numbers | `employees.bank_account` | Payout executor only | DEC-011 |
+| Full account numbers | `employees.bank_account` | Backend processing only | DEC-011 |
 | Tokens | Browser memory / Supabase session | User | JWKS verification (DEC-008) |
-| Squad API key, service-role key | Backend env | Backend | Never in repo (NFR-018) |
+| Future sandbox Squad key, service-role key | Backend env | Backend | Never in repo (NFR-018) |
 | Logs | Host log stream | Team | ids, row numbers, counts only (NFR-004) |
 | Audit log | `audit_log` | Admin, auditor (viewer P9) | Append-only, masked (DEC-012) |
 
@@ -154,19 +150,17 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     U[User browser] --> V[Vercel or Netlify<br/>Next.js]
-    V --> B[Render or Cloud Run<br/>FastAPI container]
+    V --> B[Render<br/>FastAPI container]
     B --> S[(Supabase free<br/>Postgres + Auth)]
-    B --> Q[(Squad sandbox / live)]
 ```
 
 Free-tier caveats:
 
 - Render free instances sleep.
-- Cloud Run throttles CPU after the response unless "CPU always allocated" is set.
 - Supabase free projects have storage and activity limits.
 
-Lease-based recovery covers interrupted jobs (RISK-007). The final host is open (Q-013).
+Lease-based recovery covers interrupted jobs (RISK-007). Render is the selected backend host (DEC-031).
 
 ## 9. P8 extension (Proposed)
 
-The new inputs (HR master, attendance, salary scales, pay period) follow the same pattern: upload, then parse, store, enqueue, detect. Detection receives a context object (`payroll rows + optional hr + attendance + previous period`) and runs only the rules whose inputs are present (DEC-017).
+The new inputs (HR master, attendance and salary scales) follow the same pattern: upload, then parse, store, enqueue, detect. Detection receives a context object (`payroll rows + optional hr + attendance + previous period`) and runs only the rules whose inputs are present (DEC-017). Monthly pay period is an MVP upload field (DEC-026).
