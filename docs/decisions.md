@@ -15,18 +15,18 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 |---|---|---|---|
 | DEC-001 | Keep the reference stack (FastAPI, Supabase, Next.js 16) | Accepted | 2026-12-02 |
 | DEC-002 | Rule-based, explainable detection instead of ML | Accepted | 2026-12-02 |
-| DEC-003 | Configurable scoring weights and thresholds in RuleConfig | Accepted | 2026-12-06 |
-| DEC-004 | No money movement in the MVP | Accepted | 2026-12-06 |
+| DEC-003 | Keep reference weights and thresholds for parity, in a RuleConfig | Superseded by DEC-028 | 2026-12-07 |
+| DEC-004 | Squad as payment rail, mock mode by default | Superseded by DEC-029 | 2026-12-07 |
 | DEC-005 | CSV upload as the ingestion channel for the MVP | Accepted | 2026-12-02 |
 | DEC-006 | Database-backed analysis jobs with leases | Accepted | 2026-12-02 |
 | DEC-007 | Backend-only data access; RLS on with no browser grants | Accepted | 2026-12-02 |
 | DEC-008 | JWT verification via JWKS, HS256 fallback | Accepted | 2026-12-02 |
 | DEC-009 | Roles in a table, looked up per request | Accepted | 2026-12-02 |
-| DEC-010 | Payout safeguards only if sandbox payouts return | Accepted | 2026-12-06 |
-| DEC-011 | Mask bank account numbers everywhere | Accepted | 2026-12-02 |
+| DEC-010 | Maker-checker payouts with expiring previews and a cap | Superseded by DEC-029 | 2026-12-07 |
+| DEC-011 | Mask bank account numbers everywhere | Superseded by DEC-030 | 2026-12-07 |
 | DEC-012 | Append-only audit log enforced in the database | Accepted | 2026-12-02 |
 | DEC-013 | Synthetic-only sample data from a generator script | Accepted | 2026-12-02 |
-| DEC-014 | Free-tier deployment with Render backend | Accepted | 2026-12-06 |
+| DEC-014 | Free-tier deployment for the pilot | Superseded by DEC-031 | 2026-12-07 |
 | DEC-015 | `docs/` is the project's source of truth; BRD.md generates BRD.pdf | Accepted | 2026-12-02 |
 | DEC-016 | Single tenant per deployment for the MVP | Accepted | 2026-12-06 |
 | DEC-017 | Extended detection through new data sources in P8 | Accepted | 2026-12-06 |
@@ -40,6 +40,11 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-025 | Interim personal-data processing and retention gate | Accepted | 2026-12-06 |
 | DEC-026 | Minimum payroll fields, pay period and bank reference data | Accepted | 2026-12-06 |
 | DEC-027 | Escalation routing and in-app-only MVP status | Accepted | 2026-12-06 |
+| DEC-028 | Configurable scoring; strong single signals may reach HIGH_RISK | Accepted | 2026-12-07 |
+| DEC-029 | No money movement in the MVP; payouts sandbox-only if they return | Accepted | 2026-12-07 |
+| DEC-030 | Full account numbers used only inside backend processing | Accepted | 2026-12-07 |
+| DEC-031 | Render as the backend host | Accepted | 2026-12-07 |
+| DEC-032 | Invite-only sign-in | Accepted | 2026-12-07 |
 
 ---
 
@@ -69,19 +74,19 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - Marketing must not claim "AI" for rules (RISK-016).
   - Rules need calibration against real outcomes.
 
-### DEC-003 Configurable scoring weights and thresholds in RuleConfig
+### DEC-003 Keep reference weights and thresholds for parity, in a RuleConfig
 
-- **Date:** 2026-12-06. **Status:** Accepted.
-- **Context:** reference weights and thresholds are hardcoded (`fraud_detector.py:24-40,99-104`); founders answered Q-006, Q-007 and Q-020.
-- **Decision:** use deployment-specific `RuleConfig` weights and thresholds. Strong single signals may reach HIGH_RISK; DR-005 carries a low weight. Defaults are illustrative and unsourced, not a claim about a real government scale. Defer the admin UI.
-- **Consequences:** exact numeric weights and thresholds are configuration values, not fixed by this decision; each result stores the values used (NFR-019).
+- **Date:** 2026-12-02. **Status:** Superseded by DEC-028 (2026-12-07).
+- **Context:** the weights (50/40/30/45), combo +20 and thresholds 25/50 are hardcoded (`fraud_detector.py:24-40,99-104`).
+- **Decision:** keep the values in P2 so results match the reference; move them into a `RuleConfig` dataclass stored with each result (NFR-019).
+- **Consequences:** the known scoring issues (GAP-015) carry over until Q-006 is answered and a new DEC records changed weights.
 
-### DEC-004 No money movement in the MVP
+### DEC-004 Squad as payment rail, mock mode by default
 
-- **Date:** 2026-12-06. **Status:** Accepted.
-- **Context:** founders answered Q-004; client payroll systems already handle payment.
-- **Decision:** Gotcha does not move money in the MVP and stops at an approved/blocked payee list for client export. P6 is out of MVP. Payouts may return later only in sandbox mode.
-- **Consequences:** `MOCK_SQUAD=true` remains the default; no live payout path is in MVP.
+- **Date:** 2026-12-02. **Status:** Superseded by DEC-029 (2026-12-07).
+- **Context:** the reference integrates Squad payouts (`services/squad_service.py`) but defaults `MOCK_SQUAD=false` (`backend/.env.example`). Its `render.yaml` sets true.
+- **Decision:** keep Squad and default `MOCK_SQUAD=true`. Live transfers need an explicit opt-in. Responses state the mode (NFR-006). Implemented in `backend/app/config.py` (P1).
+- **Consequences:** if Q-004 concludes that Gotcha should only output an approved-payee list, P6 shrinks substantially.
 
 ### DEC-005 CSV upload as the ingestion channel for the MVP
 
@@ -122,17 +127,21 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Decision:** option 2. Revocation takes effect within a minute, without waiting for token expiry.
 - **Consequences:** one extra query per request (cached).
 
-### DEC-010 Payout safeguards only if sandbox payouts return
+### DEC-010 Maker-checker payouts with expiring previews and a cap
 
-- **Date:** 2026-12-06. **Status:** Accepted.
-- **Context:** founders answered Q-004; payout execution is outside the MVP.
-- **Decision:** the preview, maker-checker, cap and idempotency controls apply only if payouts return in a future sandbox-only phase.
-- **Consequences:** this decision adds no payout functionality to the MVP.
+- **Date:** 2026-12-02. **Status:** Superseded by DEC-029 (2026-12-07).
+- **Context:** the reference results page fires live transfers (`dry_run=false`) with no preview, no auth and no limit (`frontend/src/app/results/page.tsx:325-337`).
+- **Decision:**
+  - A preview must come first: it is stored with a hash and expires after 15 minutes.
+  - The executor must differ from the uploader and from any reviewer who cleared an included record.
+  - Total ≤ `MAX_PAYOUT_TOTAL_NAIRA`.
+  - Payouts are idempotent per (upload, employee).
+- **Consequences:** a payout needs at least two people. Fine for the target users; a solo demo needs two accounts.
 
 ### DEC-011 Mask bank account numbers everywhere
 
-- **Date:** 2026-12-02. **Status:** Accepted.
-- **Decision:** full numbers are used only by backend processing. API responses, UI, graph, exports, logs and audit records show `******1234`.
+- **Date:** 2026-12-02. **Status:** Superseded by DEC-030 (2026-12-07).
+- **Decision:** full numbers are read only inside the payout executor. API responses, UI, graph, exports, logs and audit records show `******1234`.
 - **Consequences:** investigators cannot search by full account number in the UI. Search by last four digits is Proposed.
 
 ### DEC-012 Append-only audit log enforced in the database
@@ -146,16 +155,16 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Date:** 2026-12-02. **Status:** Accepted.
 - **Context:** the reference ships a 10,000-row CSV, duplicated as `synthetic_payroll.csv.xls`. Names look realistic, and the upload page sample includes names resembling public figures and NIN-like numbers.
 - **Decision:** generate sample data with `scripts/make_sample.py`: obviously fake names, account numbers in a reserved range, fixed seed. Copy no reference rows.
-- **Consequences:** use seeded synthetic ghost patterns while no real payroll data is available. Do not use real personal data in development before a written agreement; any pilot remains gated by DEC-025.
 
-### DEC-014 Free-tier deployment with Render backend
+### DEC-014 Free-tier deployment for the pilot
 
-- **Date:** 2026-12-06. **Status:** Accepted.
+- **Date:** 2026-12-02. **Status:** Superseded by DEC-031 (2026-12-07).
 - **Context:** the reference has a `render.yaml` and a frontend `.env.production` pointing at a Railway URL. The deployment target is ambiguous.
 - **Decision:**
   - Frontend on Vercel or Netlify.
-  - Backend on Render; use Railway only if the hackathon app is confirmed live there. Check the idle-sleep plan before any pitch.
+  - Backend on Render (sleeps) or Cloud Run (CPU throttling); jobs survive either (DEC-006).
   - Supabase free.
+  - The final host is chosen in P7 (Q-013).
 
 ### DEC-015 `docs/` is the project's source of truth; BRD.md generates BRD.pdf
 
@@ -272,3 +281,44 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Context:** founders answered Q-017 and Q-018.
 - **Decision:** route ESCALATED cases to an approver with a mandatory note; use in-app status only, with no email notifications in the MVP.
 - **Consequences:** no turnaround target or evidence workflow is specified.
+
+### DEC-028 Configurable scoring; strong single signals may reach HIGH_RISK
+
+- **Date:** 2026-12-07. **Status:** Accepted. **Supersedes:** DEC-003.
+- **Context:** reference weights and thresholds are hardcoded (`fraud_detector.py:24-40,99-104`). Founders answered Q-006, Q-007 and Q-020 on 2026-12-06.
+- **Decision:** use deployment-specific `RuleConfig` weights and thresholds. Strong single signals (for example DR-004, an account shared by 5+ employees) may reach HIGH_RISK on their own; DR-005 carries a low weight (DEC-018). Defaults are illustrative and unsourced, not a claim about a real government scale. The admin UI is deferred (FR-062).
+- **Consequences:** results no longer match the reference's scoring. Exact numbers are configuration values, not fixed by this decision; each result stores the values used (NFR-019).
+
+### DEC-029 No money movement in the MVP; payouts sandbox-only if they return
+
+- **Date:** 2026-12-07. **Status:** Accepted. **Supersedes:** DEC-004 and DEC-010.
+- **Context:** founders answered Q-004 on 2026-12-06. Client payroll offices already pay through their own banks or treasury systems, and payouts are the riskiest part (RISK-002).
+- **Decision:**
+  - Gotcha does not move money in the MVP. It stops at an approved/blocked payee list for client export (FR-026). P6 is out of the MVP.
+  - Payouts may return later only in sandbox mode. If they do, DEC-010's safeguards apply in full: expiring hashed preview, executor different from uploader and clearing reviewer, total cap, idempotency per (upload, employee).
+  - `MOCK_SQUAD=true` stays the default, as before.
+- **Consequences:** FR-030 to FR-034 are deferred. The payee list carries masked accounts, so clients join it to their own payroll on `employee_ref` rather than paying from it.
+
+### DEC-030 Full account numbers used only inside backend processing
+
+- **Date:** 2026-12-07. **Status:** Accepted. **Supersedes:** DEC-011.
+- **Context:** DEC-011 limited full account numbers to the payout executor, which no longer exists in the MVP (DEC-029). Detection still needs full numbers to find shared accounts.
+- **Decision:** full account numbers are read only by backend processing (parsing and detection). API responses, UI, graph, exports, logs and audit records show `******1234`.
+- **Consequences:** investigators cannot search by full account number in the UI. Search by last four digits is Proposed.
+
+### DEC-031 Render as the backend host
+
+- **Date:** 2026-12-07. **Status:** Accepted. **Supersedes:** DEC-014.
+- **Context:** founders answered Q-013 on 2026-12-06. The reference has a `render.yaml`; its frontend `.env.production` points at Railway.
+- **Decision:**
+  - Frontend on Vercel or Netlify.
+  - Backend on Render. Use Railway only if the hackathon app is confirmed live there.
+  - Supabase free.
+- **Consequences:** free plans may sleep when idle; warm up the backend and database before any pitch. Jobs survive restarts (DEC-006).
+
+### DEC-032 Invite-only sign-in
+
+- **Date:** 2026-12-07. **Status:** Accepted.
+- **Context:** Q-021, raised by PRO-34. Sign-in already uses `shouldCreateUser: false`, so magic links go only to existing users.
+- **Decision:** sign-in is invite-only. An admin creates or invites users in Supabase and assigns a role in `user_roles`. There is no self-registration.
+- **Consequences:** onboarding a pilot user is a manual admin step. A user without a `user_roles` row can sign in but has no access (FR-042).

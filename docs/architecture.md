@@ -159,7 +159,7 @@ Free-tier caveats:
 - Render free instances sleep.
 - Supabase free projects have storage and activity limits.
 
-Lease-based recovery covers interrupted jobs (RISK-007). Render is the selected backend host (DEC-014).
+Lease-based recovery covers interrupted jobs (RISK-007). Render is the selected backend host (DEC-031).
 
 ## 9. P8 extension (Proposed)
 

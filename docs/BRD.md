@@ -96,14 +96,14 @@ An earlier hackathon version (GhostBuster) works as a demo but has fake and brok
 | Payroll calculation (tax, pension, deductions) | Gotcha checks payroll; it does not compute it. |
 | Multi-tenant SaaS and billing | One organisation per deployment for the MVP (DEC-016, Proposed). |
 | Multi-currency, mobile apps | Not needed for the target context. |
-| Money movement | The client uses its own payment process; Gotcha exports an approved/blocked payee list (DEC-004). |
+| Money movement | The client uses its own payment process; Gotcha exports an approved/blocked payee list (DEC-029). |
 
 ### 3.4 Boundaries
 
 - Input is generic files exported by the employer; output is decisions, reports and an approved/blocked payee list.
 - Gotcha never edits the client's source payroll or HR systems.
 - Nigerian public-sector MDAs are the first pitch target, but the product stays employer-agnostic and does not hardwire a government system (DEC-023).
-- Payouts are out of MVP; if they return later, they are sandbox-only (DEC-004, DEC-010).
+- Payouts are out of MVP; if they return later, they are sandbox-only (DEC-029).
 
 ## 4. Stakeholders and user personas
 
@@ -219,7 +219,7 @@ Acceptance criteria for each requirement are in `docs/requirements.csv`; this ta
 | FR-032 | Payouts | Idempotent payouts | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
 | FR-033 | Payouts | Requery pending payouts | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
 | FR-034 | Payouts | Squad webhook | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
-| FR-035 | Payouts | Bank list endpoint | Deferred from the MVP; the internal banks table remains available for CSV validation. | Won't | P6 | Proposed |
+| FR-035 | Reference data | Bank list endpoint | Expose the banks table (code, name) for upload validation and the UI. Not a payout feature; stays in the MVP. | Should | P3 | Approved |
 | FR-040 | Access | Sign-in | Users sign in with Supabase Auth (email magic link); unauthenticated users are redirected to login. | Must | P4 | Approved |
 | FR-041 | Access | Token verification | Backend verifies Supabase access tokens via JWKS (ES256/RS256) by default, or HS256 with SUPABASE_JWT_SECRET for legacy projects; checks aud, exp, iss. | Must | P3 | Approved |
 | FR-042 | Access | Role-based access | Keep auditor, approver and admin roles from user_roles, looked up per request with ~60 s cache; separate uploader and viewer roles are deferred. | Must | P3 | Approved |
@@ -238,7 +238,7 @@ Acceptance criteria for each requirement are in `docs/requirements.csv`; this ta
 
 ## 7. Detection rules catalogue
 
-### 7.1 Scoring model (RuleConfig, DEC-003)
+### 7.1 Scoring model (RuleConfig, DEC-028)
 
 - Each scored rule adds its deployment-configured weight.
 - Strong single signals such as DR-004 may reach `HIGH_RISK` on their own; DR-005 carries a low configurable weight.
@@ -305,7 +305,7 @@ Full specifications with examples, edge cases and test cases are in `docs/detect
 | Logic | Illustrative, configurable defaults: `salary` > 800,000 OR (`salary` > 600,000 AND days since `hire_date` < 365) |
 | Severity / weight | Medium; configurable RuleConfig weight |
 | False-positive considerations | Salary thresholds are illustrative and unsourced, not a claim about a real government scale; senior grades, special salary scales, arrears or back-pay paid in one month. Proposed replacement in P8: DR-012, using the grade table. |
-| Requirements | FR-010, FR-013, DEC-003 |
+| Requirements | FR-010, FR-013, DEC-028 |
 
 #### DR-004 SHARED_ACCOUNT: Bank account receives 5 or more salaries
 
@@ -314,7 +314,7 @@ Full specifications with examples, edge cases and test cases are in `docs/detect
 | Origin | Existing: `reference/ghostbuster/backend/app/services/fraud_detector.py:20-22`, `:80-87` |
 | Data required | `bank_account` (and `bank_code` in rebuild) |
 | Logic | The same `bank_account` appears on 5 or more records. Proposed: key on (`bank_code`, `bank_account`), because the same NUBAN at two banks is two different accounts |
-| Severity / weight | High; configurable weight may reach the HIGH_RISK threshold on its own (DEC-003) |
+| Severity / weight | High; configurable weight may reach the HIGH_RISK threshold on its own (DEC-028) |
 | False-positive considerations | Very rare legitimately: salary-loan or cooperative collection accounts, if the payroll pays them directly. Payroll files that list a deduction account in place of the salary account. |
 | Requirements | FR-010, FR-025, Q-006 |
 
@@ -534,7 +534,7 @@ Only 168 distinct names occur across 10,000 rows, so the data cannot support nam
 | NFR-011 | Security | Rate limits | Per user: uploads 5/min; any future sandbox payout endpoints 3/min. | Should | P3 | Approved |
 | NFR-012 | Compliance | NDPA 2023 compliance basics | Interim assumption: Gotcha is a data processor. No real personal data before legal advice and a data processing agreement; this is not legal advice. | Must | P9 | Proposed |
 | NFR-013 | Compliance | Data retention and deletion | Interim: data is kept until deployment deletion; deletion requests are handled manually. Revisit retention with legal advice before a real pilot. | Should | P9 | Proposed |
-| NFR-014 | Maintainability | Automated tests and CI | Domain logic and guards covered by pytest; CI runs pytest, ruff, frontend lint and build on every PR. | Must | P7 | Approved |
+| NFR-014 | Maintainability | Automated tests and CI | Domain logic and guards covered by pytest; CI runs pytest, ruff, frontend lint, tests and build on every PR. | Must | P7 | Approved |
 | NFR-015 | Deployability | Documented free-tier deployment | DEPLOY.md describes frontend, Render backend and Supabase setup on free tiers, first admin and free-tier caveats. | Must | P7 | Approved |
 | NFR-016 | Usability | Accessible main flows | Upload, results and cases flows meet WCAG 2.1 AA (contrast, keyboard, labels). | Should | P4 | Proposed |
 | NFR-017 | Observability | Traceable errors and health | Request logs with timing; every 500 carries an error_id matching the log; /api/health reports DB and Squad mode (503 when DB down). | Must | P1 | In Progress |
@@ -570,7 +570,7 @@ Every change needs a note and writes an audit row (FR-024, FR-044). No turnaroun
 
 ### 10.3 Deferred payout scope
 
-FR-030 to FR-035 are deferred from the MVP. If payout work returns, it is sandbox-only (DEC-004, DEC-010).
+FR-030 to FR-034 are deferred from the MVP. FR-035 (bank list) stays in the MVP as reference data (DEC-026). If payout work returns, it is sandbox-only (DEC-029).
 
 ### 10.4 Audit trail
 
@@ -591,15 +591,15 @@ The append-only `audit_log` records, for each action, the actor, action, target,
 | A-2 | One upload is one monthly pay run; salary is gross monthly pay and each upload has a pay period | DEC-026 |
 | A-3 | Payroll Officers and Auditors share the `auditor` role; separate uploader and viewer roles are deferred | DEC-009, Q-010 |
 | A-4 | One Supabase project for dev/demo and one per client later; multi-tenancy is a later re-architecture | DEC-016 |
-| A-5 | The client controls payment; Gotcha exports an approved/blocked payee list and does not move money in the MVP | DEC-004 |
+| A-5 | The client controls payment; Gotcha exports an approved/blocked payee list and does not move money in the MVP | DEC-029 |
 | A-6 | Performance and quality targets in Section 2 remain proposed starting points | Proposed |
 | A-7 | Optional HR and attendance data is used only when supplied; dependent rules degrade gracefully | DEC-017, DEC-026 |
-| A-8 | Salary and retirement-rule defaults are generic, configurable, illustrative and unsourced | DEC-003 |
+| A-8 | Salary and retirement-rule defaults are generic, configurable, illustrative and unsourced | DEC-028 |
 
 ### 11.2 Constraints
 
 - Two-person team. The MVP is built one step per session, tracked in Linear (PRO-5 to PRO-11).
-- The pilot must run on free tiers (Vercel or Netlify, Render, Supabase free), which may sleep and throttle (BR-010, DEC-014).
+- The pilot must run on free tiers (Vercel or Netlify, Render, Supabase free), which may sleep and throttle (BR-010, DEC-031).
 - The stack is fixed for the MVP: FastAPI, Supabase and Next.js 16 (DEC-001).
 - Payroll is personal data under the NDPA 2023. No real personal data may be processed before legal advice and a data processing agreement are in place (DEC-025).
 
@@ -637,11 +637,11 @@ The full glossary is in `docs/glossary.md`.
 | Classification | VERIFIED, REVIEW_REQUIRED or HIGH_RISK, using deployment-specific RuleConfig thresholds. |
 | Flagged | Classification other than VERIFIED. |
 | Review status | Human decision on a record: OPEN, CONFIRMED_GHOST, CLEARED, ESCALATED. |
-| Maker-checker | Control where the person who prepares or clears an item cannot also approve or release it; payout safeguards apply only if sandbox payouts return (DEC-010). |
+| Maker-checker | Control where the person who prepares or clears an item cannot also approve or release it; payout safeguards apply only if sandbox payouts return (DEC-029). |
 | NUBAN | Nigeria Uniform Bank Account Number (10 digits). |
 | NIN / BVN | National Identification Number / Bank Verification Number. |
 | MDA | Ministry, department or agency. |
-| Squad | Payment provider integrated by the reference; payout integration is outside the MVP (DEC-004). |
+| Squad | Payment provider integrated by the reference; payout integration is outside the MVP (DEC-029). |
 | Mock mode | MOCK_SQUAD=true: Squad calls are simulated; no money moves. |
 | NDPA | Nigeria Data Protection Act 2023. |
 

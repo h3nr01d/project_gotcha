@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
 **Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
@@ -26,7 +27,7 @@
 | P3 | Ingestion, jobs and API | PRO-7 | ⬜ Not started | |
 | P4 | Frontend core | PRO-8 | ⬜ Not started | |
 | P5 | Reviews and network graph | PRO-9 | ⬜ Not started | |
-| P6 | Payouts | PRO-10 | ⬜ Deferred from MVP (DEC-004) | |
+| P6 | Payouts | PRO-10 | ⬜ Deferred from MVP (DEC-029) | |
 | P7 | Deployment and CI | PRO-11 | ⬜ Not started | |
 | P8 | Extended data and rules (Proposed) | – | ⬜ Proposed; starts after P7 (DEC-017) | |
 | P9 | Pilot readiness (Proposed) | – | ⬜ Not approved (needs Q-008, Q-009) | |
@@ -94,7 +95,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Graph endpoint + React Flow on real data
 
 ### P6 Payouts (PRO-10)
-- [ ] Deferred from MVP; only revisit for a future sandbox-only phase (DEC-004, DEC-010)
+- [ ] Deferred from MVP; only revisit for a future sandbox-only phase (DEC-029)
 
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)

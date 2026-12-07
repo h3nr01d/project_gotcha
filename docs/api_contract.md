@@ -14,7 +14,9 @@ This draft publishes request and response shapes for the planned upload, analysi
 
 ### Create
 
-`POST /api/uploads` — bearer token; `auditor` role. Accepts one CSV file as `multipart/form-data` in the `file` part. A successful request creates a queued job and writes the `upload.created` audit action (FR-044). Response: `202 Accepted`, an upload object.
+`POST /api/uploads` — bearer token; `auditor` role. Accepts one CSV file as `multipart/form-data` in the `file` part, plus a required `pay_period` field (DEC-026). A successful request creates a queued job and writes the `upload.created` audit action (FR-044). Response: `202 Accepted`, an upload object.
+
+`pay_period` is the month the payroll run covers, written as the first day of that month in ISO format (`YYYY-MM-01`, for example `2026-12-01`). It is required: a missing or malformed value returns `422`, and the form must ask for it. Every upload object in the responses below carries `pay_period` in the same format.
 
 Request example (the file contents are synthetic CSV bytes and are not reproduced here):
 
@@ -52,6 +54,7 @@ Response example:
     {
       "id": "11111111-1111-4111-8111-111111111111",
       "filename": "synthetic-payroll.csv",
+      "pay_period": "2026-12-01",
       "total_rows": 1,
       "status": "completed",
       "error": null,
@@ -76,6 +79,7 @@ Response example:
 {
   "id": "11111111-1111-4111-8111-111111111111",
   "filename": "synthetic-payroll.csv",
+  "pay_period": "2026-12-01",
   "total_rows": 1,
   "status": "processing",
   "error": null,
@@ -226,7 +230,7 @@ Response example:
 
 ## Banks
 
-`GET /api/banks` — bearer token; `auditor`, `approver` or `admin` (proposed). No request body or filters. Response: `200 OK`, a list of `{code, name}` values. The response shape does not constrain whether the source is a fixed supported-bank list or a complete CBN/NIBSS list.
+`GET /api/banks` — bearer token; `auditor`, `approver` or `admin` (proposed). No request body or filters. Response: `200 OK`, a list of `{code, name}` values for active banks. This is reference data, not a payout feature, and stays in the MVP (FR-035). The source is the `banks` table seeded from a current CBN/NIBSS list (DEC-026).
 
 Response example:
 

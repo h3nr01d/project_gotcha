@@ -83,13 +83,13 @@ Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id,
 
 ### payout_previews
 
-Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-004).
+Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-029).
 
 id, upload_id, created_by, employee_ids uuid[], total_kobo bigint, hash, created_at, expires_at (default +15 min), consumed_at, consumed_by.
 
 ### payouts
 
-Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-004).
+Reserved for a possible future sandbox payout phase; not used by the MVP (DEC-029).
 
 id, upload_id (FK **restrict**), employee_id (FK restrict), preview_id, transaction_reference (unique), amount_kobo > 0, status (`pending`, `success`, `failed`, `reversed`), mode (`mock`, `live`), executed_by, squad_response (redacted jsonb), created_at, updated_at (trigger).
 

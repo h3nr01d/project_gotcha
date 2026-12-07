@@ -8,12 +8,12 @@ Status: **Existing** means implemented in `reference/ghostbuster/backend/app/ser
 
 | Item | Value | Origin |
 |---|---|---|
-| Weights | Per-deployment RuleConfig; strong single signals may reach HIGH_RISK; DR-005 has low weight | DEC-003, DEC-018 |
+| Weights | Per-deployment RuleConfig; strong single signals may reach HIGH_RISK; DR-005 has low weight | DEC-028, DEC-018 |
 | Combo bonus | Configured bonus when the configured minimum number of scored rules fire | RuleConfig |
 | Cap | 100 | Existing `fraud_detector.py:40` |
-| HIGH_RISK | Per-deployment RuleConfig threshold | DEC-003 |
-| REVIEW_REQUIRED | Per-deployment RuleConfig threshold | DEC-003 |
-| VERIFIED | Below the configured review threshold | DEC-003 |
+| HIGH_RISK | Per-deployment RuleConfig threshold | DEC-028 |
+| REVIEW_REQUIRED | Per-deployment RuleConfig threshold | DEC-028 |
+| VERIFIED | Below the configured review threshold | DEC-028 |
 | Flagged | classification ≠ VERIFIED | Approved (FR-021) |
 
 **Worked examples**
@@ -99,7 +99,7 @@ Each rule lists: purpose, data required, logic, red-flag text, examples, edge ca
 - **Examples:** five records with account `…4821` at the same bank → all five fire. Four records → no fire (see DR-006).
 - **Edge cases:** leading zeros lost if the account is parsed as a number. Keep it as text (DATA-003; the reference casts to `str` after pandas has already parsed it, `csv_parser.py:58`).
 - **False positives:** payroll paying a cooperative or loan account directly.
-- **Weight:** configurable and may reach the HIGH_RISK threshold on its own (DEC-003).
+- **Weight:** configurable and may reach the HIGH_RISK threshold on its own (DEC-028).
 - **Tests:** 4 vs 5 holders; same number at two banks (Proposed: not grouped); leading zeros preserved; evidence masked; a configured weight can independently reach HIGH_RISK.
 
 ### DR-005 ATTENDANCE_ANOMALY: attendance statistically improbable
@@ -188,14 +188,14 @@ Each rule lists: purpose, data required, logic, red-flag text, examples, edge ca
 ### DR-016 SERVICE_LIMIT_EXCEEDED: past retirement age or maximum service
 
 - **Status:** Proposed, P8.
-- **Logic:** at period start, compare age or service years with generic, configurable limits. Defaults are illustrative and unsourced; do not claim they match a real government scale (DEC-003).
+- **Logic:** at period start, compare age or service years with generic, configurable limits. Defaults are illustrative and unsourced; do not claim they match a real government scale (DEC-028).
 - **Tests:** birthday on period start, sector override.
 
 ### DR-017 ACCOUNT_NAME_MISMATCH: bank account name differs from payroll name
 
 - **Status:** Proposed, P8. The Squad lookup client exists in the reference (`squad_service.py:63-139`) but no flow calls it.
 - **Logic:** for a future sandbox-only integration, lookup per candidate (rate-limited, cached per upload); token-set similarity < 0.8 [ASSUMPTION] fires. A failed lookup gives "unknown" and does not fire.
-- **Scope note:** this integration is outside the MVP (DEC-004).
+- **Scope note:** this integration is outside the MVP (DEC-029).
 - **Tests:** reordered names (no fire), different person (fire), lookup failure (unknown).
 
 ### DR-018 DATA_INTEGRITY: implausible or missing key values

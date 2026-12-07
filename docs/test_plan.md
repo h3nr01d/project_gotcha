@@ -53,7 +53,7 @@ Every in-scope Must requirement in `requirements.csv` needs at least one test na
 | FR-004, NFR-009 | Run twice gives same state; lease expiry leads to re-queue; max attempts leads to failed |
 | FR-021 | Flagged count equal across summary, list and export |
 | FR-024, FR-044 | Review persists; audit row with before/after |
-| FR-030–FR-035 | Deferred from the MVP; test only if sandbox payouts return |
+| FR-030–FR-034 | Deferred from the MVP; test only if sandbox payouts return |
 | FR-041, FR-042, NFR-001 | Valid, expired, wrong-aud and wrong-key tokens; role checks; revocation within 60 s |
 | NFR-002, NFR-005 | Anon key denied on all tables; UPDATE/DELETE/TRUNCATE audit_log fails |
 | NFR-011 | 6th upload in a minute returns 429 |

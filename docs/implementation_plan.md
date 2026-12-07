@@ -33,12 +33,12 @@ Diagrams are in `architecture.md`.
 | Token verification | PyJWT with JWKS (HS256 fallback) | New | Supabase asymmetric keys (DEC-008) |
 | HTTP client | httpx | Kept | Async backend calls |
 | Rate limiting | slowapi | New | NFR-011 |
-| Payments | No MVP payment execution | Deferred; sandbox-only if payouts return | DEC-004 |
+| Payments | No MVP payment execution | Deferred; sandbox-only if payouts return | DEC-029 |
 | Frontend | Next.js 16 App Router, React 19, Tailwind 4, shadcn/ui | Kept (`frontend/package.json`) | Existing components and theme |
 | Charts / graph | Recharts, @xyflow/react | Kept | Existing visuals, now fed real data |
 | Tests | pytest, ruff; eslint, tsc | New (reference had none) | NFR-014 |
 | CI | GitHub Actions | New | NFR-014 |
-| Hosting | Vercel/Netlify, Render, Supabase free | Backend host is Render; check idle sleep before a pitch | DEC-014 |
+| Hosting | Vercel/Netlify, Render, Supabase free | Backend host is Render; check idle sleep before a pitch | DEC-031 |
 
 ## 3. Module breakdown
 
@@ -185,8 +185,8 @@ Each phase lists tasks, dependencies and acceptance criteria. A phase is done wh
 
 ### P6 Payouts (build step 6, PRO-10) — deferred from MVP
 
-- **Scope:** no payout preview, execution, requery, webhook or payout UI in the MVP. If payouts return, they are sandbox-only (DEC-004, DEC-010).
-- **Requirements:** FR-030–FR-035 are deferred.
+- **Scope:** no payout preview, execution, requery, webhook or payout UI in the MVP. If payouts return, they are sandbox-only (DEC-029).
+- **Requirements:** FR-030–FR-034 are deferred. FR-035 (bank list) moves to P3 as reference data.
 
 ### P7 Deployment and CI (build step 7, PRO-11)
 
