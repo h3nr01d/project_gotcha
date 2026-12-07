@@ -13,6 +13,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ### Added
 - `backend/app/domain/masking.py`: `mask_account` (`******1234`; tail shown only for 8+ digits; empty, whitespace, separators, ints, idempotent; unknown types fully masked) and `mask_accounts_in_text` (8+ digit runs, UUIDs kept). Test helper `tests/privacy.py` (`find_unmasked_accounts`, `assert_no_unmasked_accounts`) scans strings, bytes, CSV, dicts, lists and Pydantic models for 10+ digit numbers and optional names, reporting masked forms only (PRO-24, NFR-003, DEC-011).
+- CI frontend job now runs `npm test` (vitest unit and component tests) between lint and build; job name unchanged so required checks still match (NFR-014, PRO-45 follow-up).
 - Frontend API client: `lib/api-types.ts` (shapes from `docs/api_contract.md`), `lib/api.ts` (typed calls for uploads, analysis, employees, banks; `ApiError` with `error_id`; GET-only retries on network/502–504, writes never retried; employee page capped at 500), `lib/fraud.ts` (flagged = not VERIFIED, classification and review labels, DR-001..DR-018 names, naira formatting, account re-masking) (FR-021, FR-022, NFR-003, NFR-008, PRO-35).
 - `backend/Dockerfile` (python:3.12-slim, non-root uid 10001, `PORT`-aware uvicorn, liveness healthcheck), `backend/.dockerignore`, `frontend/.env.example`, and `backend/tests/test_deploy_files.py` keeping both env examples complete and placeholder-only (NFR-018, NFR-020, DEC-021, PRO-46).
 
