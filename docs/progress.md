@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
@@ -101,7 +102,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
 - [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
-- [ ] DEPLOY.md, README; E2E on deployed stack
+- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5
 
 ## Next steps
 

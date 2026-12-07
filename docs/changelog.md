@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- `DEPLOY.md`: step-by-step free-tier deployment on Supabase, Render (Docker) and Vercel; first-admin, grant and revoke SQL that writes `audit_log` rows; mock mode stays on; free-tier caveats; post-deploy checklist and troubleshooting. README gains prerequisites and frontend local setup. Drift tests in `test_deploy_files.py` (PRO-47, NFR-015, FR-043, BR-010).
 - Frontend API client: `lib/api-types.ts` (shapes from `docs/api_contract.md`), `lib/api.ts` (typed calls for uploads, analysis, employees, banks; `ApiError` with `error_id`; GET-only retries on network/502–504, writes never retried; employee page capped at 500), `lib/fraud.ts` (flagged = not VERIFIED, classification and review labels, DR-001..DR-018 names, naira formatting, account re-masking) (FR-021, FR-022, NFR-003, NFR-008, PRO-35).
 - `backend/Dockerfile` (python:3.12-slim, non-root uid 10001, `PORT`-aware uvicorn, liveness healthcheck), `backend/.dockerignore`, `frontend/.env.example`, and `backend/tests/test_deploy_files.py` keeping both env examples complete and placeholder-only (NFR-018, NFR-020, DEC-021, PRO-46).
 
