@@ -1,5 +1,7 @@
 # Progress
 
+**Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
+**Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (CI runs frontend tests)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
@@ -71,7 +73,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ### P2 Detection core (PRO-6)
 - [ ] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of
-- [ ] `domain/masking.py`
+- [x] `domain/masking.py` + privacy scan helper `tests/privacy.py` (PRO-24, QA-039; PR open)
 - [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
