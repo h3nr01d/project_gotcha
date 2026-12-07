@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-06 by Claude (PRO-35 API client)
+**Last updated:** 2026-12-06 by Claude (CI runs frontend tests)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
