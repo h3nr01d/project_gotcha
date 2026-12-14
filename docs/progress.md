@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-14 by Henry (DEC-033 detection approach: rules now, ML criteria later)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)

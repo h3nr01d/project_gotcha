@@ -35,6 +35,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-020 | Neutral product branding; no government insignia or film-franchise name | Proposed | 2026-12-02 |
 | DEC-021 | Move the backend to Python 3.12 | Accepted | 2026-12-06 |
 | DEC-022 | Ground-truth labels for synthetic data, kept outside the upload file | Proposed | 2026-12-02 |
+| DEC-033 | Rules decide; ML only later, as a review-ranking aid, once entry criteria are met | Accepted | 2026-12-14 |
 
 ---
 
@@ -238,3 +239,28 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
   - a separate `labels.csv` (row, seeded scenario, is_ghost).
 
   Seed ghosts with realistic noise, so that not every ghost matches a rule and some legitimate rows look suspicious. Measure precision and recall per rule in tests.
+
+### DEC-033 Rules decide; ML only later, as a review-ranking aid, once entry criteria are met
+
+- **Date:** 2026-12-14. **Status:** Accepted. **Extends:** DEC-002 (does not replace it).
+- **Context:**
+  - DEC-002 chose explainable rules for the MVP and said to revisit ML after the pilot. It did not say what has to be true before ML is added, what role ML would play, or what data to collect now so that it is possible later.
+  - All current data is synthetic (Q-002, DEC-013). A model trained on it would relearn the rules that generated it (GAP-024).
+  - Gotcha acts as a data processor with one project per client (Q-009, DEC-016), so client data cannot be pooled for training without explicit permission.
+- **Options:**
+  1. Rules only, permanently.
+  2. Replace rules with a model once data exists.
+  3. Hybrid: rules create cases and stay the basis for any action; a model, added later, only reorders the review queue and adds a secondary signal.
+- **Decision:** option 3.
+  - **MVP:** rule-based detection (DR-001 to DR-005 plus explainable statistical checks, such as salary far from the grade median) with human review of every flag. No ML, no LLM scoring.
+  - **Collect now, so ML is possible later:** structured review outcomes (FR-024 status plus a reason code from a fixed list, and the rules that fired), and the RuleConfig and as-of date stored with each analysis (NFR-019).
+  - **Entry criteria for any ML (all required):**
+    1. real client data under an agreement that permits anonymised use to improve detection;
+    2. enough labelled outcomes, as a rule of thumb several hundred reviewed cases including a few dozen confirmed ghosts, across more than one pay run;
+    3. evidence that rules have hit their limits (ghosts found by other means that rules missed, or false positives that threshold tuning cannot reduce);
+    4. someone who owns monitoring and retraining.
+  - **Order of introduction:** per-client rule tuning from measured precision (FR-061); then unsupervised anomaly detection as a secondary signal that can raise a record to review but never reach HIGH_RISK alone; then a supervised ranking model trained on review outcomes, compared against a rule-only baseline.
+  - **Never:** an action on anyone's pay based on a model score alone. A human with a stated reason decides.
+- **Consequences:**
+  - Marketing describes the product as explainable rules with human review that is designed to learn from review decisions; it does not claim "AI" (RISK-016).
+  - Follow-up (Proposed): add a review reason-code list to FR-024 and the review endpoint (PRO-38), and ask for training permission in the first data processing agreement.
