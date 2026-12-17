@@ -14,6 +14,7 @@ frontend/           Next.js 16 web app (src/)
 supabase/migrations SQL schema
 scripts/            maintenance helpers
 docs/               requirements, decisions, plan, QA log
+resource/           generated BRD.pdf, slides and requirement summaries
 ```
 
 ## Prerequisites
