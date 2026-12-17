@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
@@ -73,7 +74,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] JWT signing mode checked and recorded in README
 
 ### P2 Detection core (PRO-6)
-- [ ] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of
+- [x] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of + `scripts/demo_detection.py` POC (PRO-23, QA-043; PR open)
 - [x] `domain/masking.py` + privacy scan helper `tests/privacy.py` (PRO-24, QA-039; PR open)
 - [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
