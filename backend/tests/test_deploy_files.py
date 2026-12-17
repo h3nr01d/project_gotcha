@@ -1,5 +1,6 @@
-"""Checks on deploy files (PRO-46, NFR-018, NFR-020): env examples stay complete and
-placeholder-only, and the backend image runs as non-root without baking in secrets."""
+"""Checks on deploy files (PRO-46, PRO-47, NFR-015, NFR-018, NFR-020): env examples stay complete and
+placeholder-only, the backend image runs as non-root without baking in secrets, and DEPLOY.md
+keeps up with the settings, roles and health check it documents."""
 
 import re
 from pathlib import Path
@@ -125,3 +126,40 @@ def test_dockerignore_excludes_secrets_and_dev_files():
 def test_requirements_are_pinned():
     lines = [ln for ln in (BACKEND / "requirements.txt").read_text().splitlines() if ln and not ln.startswith("#")]
     assert lines and all("==" in ln for ln in lines)
+
+
+# --- DEPLOY.md (PRO-47) -----------------------------------------------------------------
+
+DEPLOY = REPO / "DEPLOY.md"
+
+
+def test_deploy_guide_mentions_every_env_var():
+    text = DEPLOY.read_text()
+    names = set(parse_env(BACKEND / ".env.example")) | set(parse_env(FRONTEND / ".env.example"))
+    assert sorted(n for n in names if f"`{n}`" not in text) == []
+
+
+def test_deploy_guide_grants_only_roles_the_schema_allows():
+    from app.deps import ROLES
+
+    migration = (REPO / "supabase" / "migrations" / "0001_init.sql").read_text()
+    constraint = re.search(r"role\s+text[^\n]*check \(role in \(([^)]*)\)", migration).group(1)
+    allowed = set(re.findall(r"'(\w+)'", constraint))
+    assert allowed == set(ROLES)
+    granted = set(re.findall(r"\('(\w+)'\)", DEPLOY.read_text())) | set(
+        re.findall(r"select (?:target\.)?id, '(\w+)'", DEPLOY.read_text())
+    )
+    assert granted and granted <= allowed
+
+
+def test_deploy_guide_keeps_mock_mode_on():
+    text = DEPLOY.read_text()
+    assert "| `MOCK_SQUAD` | `true` |" in text
+    assert "MOCK_SQUAD=false" not in text and "MOCK_SQUAD` | `false" not in text
+
+
+def test_deploy_guide_health_check_path_is_the_dockerfile_one():
+    healthcheck = [i for i in dockerfile_instructions() if i.startswith("HEALTHCHECK ")]
+    # The image probes "/" (not /api/health, which is 503 while the database is down); Render must match.
+    assert len(healthcheck) == 1 and re.search(r"urlopen\(f'http://[^']*\}/'", healthcheck[0])
+    assert "| Health Check Path | `/` " in DEPLOY.read_text()

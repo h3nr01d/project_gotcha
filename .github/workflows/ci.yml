@@ -2,7 +2,8 @@
 # Backend: pytest (slow tests skipped) and ruff on Python 3.12. The project
 # targets Python 3.12 per DEC-021. Secrets: gitleaks (MIT-licensed
 # CLI image; the gitleaks GitHub Action needs a paid licence for organisations).
-# Frontend: lint and build, skipped until frontend/package.json exists.
+# Frontend: lint, vitest and build, skipped until frontend/package.json exists. The job keeps
+# its "frontend (lint and build)" name so existing required-check settings still match.
 name: CI
 
 on:
@@ -78,6 +79,10 @@ jobs:
         if: steps.present.outputs.exists == 'true'
         working-directory: frontend
         run: npm run lint
+      - name: Unit and component tests (vitest)
+        if: steps.present.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm test
       - name: Build
         if: steps.present.outputs.exists == 'true'
         working-directory: frontend
