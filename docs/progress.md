@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
 **Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
@@ -81,6 +82,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
 
 ### P3 Ingestion, jobs and API (PRO-7)
+- [x] `domain/parsing.py`: size/row caps, aliases, DQ-01–DQ-10, bank lookup (PRO-29, QA-044; PR open, stacked on #24)
 - [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
