@@ -11,7 +11,7 @@ from datetime import date, datetime
 
 import pytest
 
-from app.db.repository import UTC, EmployeeQuery
+from app.db.repository import UTC, AuditEntry, EmployeeQuery
 from app.db.supabase_repository import INSERT_CHUNK, READ_PAGE, SupabaseRepository
 from app.domain.detection import EmployeeResult
 from app.domain.parsing import EmployeeRow
@@ -255,6 +255,7 @@ def test_write_results_detects_rows_that_were_not_updated():
 
 def test_list_employees_applies_filters_sort_and_range():
     row = {**db_employee(7), "name": "Test Person 7", "fraud_score": "95.00", "classification": "HIGH_RISK"}
+    row.update(id="22222222-2222-4222-8222-222222222222", upload_id=UPLOAD_ID)
     row.update(red_flags=[{"rule": "SHARED_ACCOUNT"}], rules=["SHARED_ACCOUNT"], review_status="OPEN")
     client = FakeClient(lambda q: Response([row], count=123))
     query = EmployeeQuery(
@@ -320,3 +321,46 @@ def test_get_summary_round_trips_and_handles_missing():
     assert summary.data == SUMMARY and summary.analysis_duration_seconds == 0.123
     assert repo(FakeClient()).get_summary(UPLOAD_ID) is None
     assert repo(FakeClient()).get_upload(UPLOAD_ID) is None
+
+
+# --- Employee detail, banks, audit (PRO-31) ---------------------------------------------------------
+
+
+def test_get_employee_selects_by_id_with_review_fields():
+    row = {**db_employee(3), "id": "e-3", "upload_id": UPLOAD_ID, "name": "Test Person 3", "review_note": "checked"}
+    row.update(review_status="CLEARED", reviewed_by="auditor-1", reviewed_at="2026-12-02T10:00:00Z")
+    client = FakeClient(lambda q: Response([row]))
+    e = repo(client).get_employee("e-3")
+    q = client.log[0]
+    assert q.target == "employees" and q.op("eq") == [(("id", "e-3"), {})]
+    assert {"id", "review_note", "reviewed_by", "reviewed_at"} <= set(q.op("select")[0][0][0].split(","))
+    assert (e.id, e.upload_id, e.review_status, e.review_note) == ("e-3", UPLOAD_ID, "CLEARED", "checked")
+    assert e.reviewed_at == datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+    assert repo(FakeClient()).get_employee("e-404") is None
+
+
+def test_list_banks_reads_the_bank_table():
+    rows = [
+        {"code": "TEST-001", "name": "Example Bank", "active": True, "aliases": ["Example"]},
+        {"code": "TEST-002", "name": "Old Bank", "active": False, "aliases": None},
+    ]
+    client = FakeClient(lambda q: Response(rows))
+    banks = repo(client).list_banks()
+    assert client.log[0].target == "banks"
+    assert [(b.code, b.active, b.aliases) for b in banks] == [("TEST-001", True, ("Example",)), ("TEST-002", False, ())]
+
+
+def test_append_audit_inserts_one_row():
+    client = FakeClient()
+    entry = AuditEntry("upload.created", "upload", UPLOAD_ID, "auditor-1", None, {"total_rows": 3})
+    repo(client).append_audit(entry)
+    q = client.log[0]
+    assert q.target == "audit_log"
+    assert q.op("insert")[0][0][0] == {
+        "actor_id": "auditor-1",
+        "action": "upload.created",
+        "target_type": "upload",
+        "target_id": UPLOAD_ID,
+        "before": None,
+        "after": {"total_rows": 3},
+    }

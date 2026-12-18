@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
 **Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
 **Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
 **Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
@@ -89,6 +90,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Repository, jobs with lease and recovery
 - [x] `db/repository.py` (Protocol + in-memory), `db/supabase_repository.py`, `services/jobs.py` lease/retry/recovery, migration 0002 `write_analysis_results` (PRO-30, QA-045; PR open, stacked on #25). Supabase side needs the PRO-27 schema (department, pay_period, source_columns, summary columns, nullable bank_code) and is untested against a live project (PRO-20)
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer
+- [x] `api/uploads.py`, `api/analysis.py`, `api/employees.py`, `api/banks.py`, `services/audit.py`, one error envelope with `error_id`, startup and status-read job recovery (PRO-31, QA-046; PR open, stacked on #26). Follow-ups: rewrite `docs/api_contract.md` open points once #16 merges; frontend client to send `pay_period` and use `department`/exposure shapes (#17, #19); banks table and seed; answer Q-024, Q-025
 - [ ] API tests
 
 ### P4 Frontend core (PRO-8)
