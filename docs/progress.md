@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
 **Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
 **Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
@@ -86,6 +87,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
+- [x] `db/repository.py` (Protocol + in-memory), `db/supabase_repository.py`, `services/jobs.py` lease/retry/recovery, migration 0002 `write_analysis_results` (PRO-30, QA-045; PR open, stacked on #25). Supabase side needs the PRO-27 schema (department, pay_period, source_columns, summary columns, nullable bank_code) and is untested against a live project (PRO-20)
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer
 - [ ] API tests
 
