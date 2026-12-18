@@ -1,5 +1,9 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
+**Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
+**Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
+**Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
@@ -73,17 +77,20 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] JWT signing mode checked and recorded in README
 
 ### P2 Detection core (PRO-6)
-- [ ] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of
+- [x] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of + `scripts/demo_detection.py` POC (PRO-23, QA-043; PR open)
 - [x] `domain/masking.py` + privacy scan helper `tests/privacy.py` (PRO-24, QA-039; PR open)
 - [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
 
 ### P3 Ingestion, jobs and API (PRO-7)
+- [x] `domain/parsing.py`: size/row caps, aliases, DQ-01–DQ-10, bank lookup (PRO-29, QA-044; PR open, stacked on #24)
 - [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
+- [x] `db/repository.py` (Protocol + in-memory), `db/supabase_repository.py`, `services/jobs.py` lease/retry/recovery, migration 0002 `write_analysis_results` (PRO-30, QA-045; PR open, stacked on #25). Supabase side needs the PRO-27 schema (department, pay_period, source_columns, summary columns, nullable bank_code) and is untested against a live project (PRO-20)
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer
+- [x] `api/uploads.py`, `api/analysis.py`, `api/employees.py`, `api/banks.py`, `services/audit.py`, one error envelope with `error_id`, startup and status-read job recovery (PRO-31, QA-046; PR open, stacked on #26). Follow-ups: rewrite `docs/api_contract.md` open points once #16 merges; frontend client to send `pay_period` and use `department`/exposure shapes (#17, #19); banks table and seed; answer Q-024, Q-025
 - [ ] API tests
 
 ### P4 Frontend core (PRO-8)
