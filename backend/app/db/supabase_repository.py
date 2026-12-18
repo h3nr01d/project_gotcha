@@ -1,18 +1,11 @@
 """Supabase implementation of the repository (PRO-30), using the service-role client.
 
-Schema: `supabase/migrations/0001_init.sql`, `0002_write_analysis_results.sql`, and
-the accepted MVP data model in `docs/data_model.md` (PR #16). The target model
-renames `ministry` to `department` and adds upload and summary columns; the
-migration for those is PRO-27. Columns this module expects beyond 0001:
-
-- uploads: `pay_period date not null`, `source_columns text[] not null default '{}'`
-- employees: `department` (renamed from `ministry`); `bank_code` nullable
-  (unresolved banks are accepted with a warning, FR-003)
-- analysis_results: `estimated_annual_exposure jsonb`, `department_breakdown jsonb`,
-  `rules_skipped text[]`, `rule_config jsonb`, `as_of date` (NFR-019, FR-013)
-- banks: `code text primary key, name text not null, active boolean not null
-  default true, aliases text[] not null default '{}'` (DATA-009, DEC-026)
-  [ASSUMPTION] column names until the banks-table migration lands (Q-025)
+Schema: `supabase/migrations/0001_init.sql` to `0003_mvp_schema_alignment.sql`
+(PRO-27), matching the MVP data model in `docs/data_model.md` (PR #16): `department`,
+nullable `bank_code`, `uploads.pay_period`/`source_columns`, the summary columns
+(`estimated_annual_exposure`, `department_breakdown`, `rules_skipped`,
+`rule_config`, `as_of`) and the `banks` table ([ASSUMPTION] its columns, Q-025).
+`tests/test_migrations.py` checks every column used here exists.
 
 Not yet exercised against a live project (no Supabase project yet, PRO-20); the
 tests check the queries it sends with a recording client.

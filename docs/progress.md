@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-18 by Claude (PRO-27 migration 0003 schema alignment)
 **Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
 **Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
 **Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
@@ -82,6 +83,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
+- [x] Migration 0003: `pay_period`, `source_columns`, `department`, nullable `bank_code`, `estimated_annual_exposure`, `department_breakdown`, `rule_config`, `as_of`, `rules_skipped`, `banks` table; migration tests on real Postgres in CI (PRO-27, QA-047; PR open, stacked on #27). Not yet applied to a Supabase project (PRO-20); `banks` ships empty (seed per DEPLOY.md 1.2); `data_model.md` to update after #16 merges
 
 ### P3 Ingestion, jobs and API (PRO-7)
 - [x] `domain/parsing.py`: size/row caps, aliases, DQ-01–DQ-10, bank lookup (PRO-29, QA-044; PR open, stacked on #24)
