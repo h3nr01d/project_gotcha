@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-14 by Henry (DEC-033 detection approach: rules now, ML criteria later)
 **Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
 **Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)

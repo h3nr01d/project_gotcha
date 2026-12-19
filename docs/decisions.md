@@ -45,6 +45,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-030 | Full account numbers used only inside backend processing | Accepted | 2026-12-07 |
 | DEC-031 | Render as the backend host | Accepted | 2026-12-07 |
 | DEC-032 | Invite-only sign-in | Accepted | 2026-12-07 |
+| DEC-033 | Rules decide; ML only later, as a review-ranking aid, once entry criteria are met | Accepted | 2026-12-14 |
 
 ---
 
@@ -322,3 +323,28 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Context:** Q-021, raised by PRO-34. Sign-in already uses `shouldCreateUser: false`, so magic links go only to existing users.
 - **Decision:** sign-in is invite-only. An admin creates or invites users in Supabase and assigns a role in `user_roles`. There is no self-registration.
 - **Consequences:** onboarding a pilot user is a manual admin step. A user without a `user_roles` row can sign in but has no access (FR-042).
+
+### DEC-033 Rules decide; ML only later, as a review-ranking aid, once entry criteria are met
+
+- **Date:** 2026-12-14. **Status:** Accepted. **Extends:** DEC-002 (does not replace it).
+- **Context:**
+  - DEC-002 chose explainable rules for the MVP and said to revisit ML after the pilot. It did not say what has to be true before ML is added, what role ML would play, or what data to collect now so that it is possible later.
+  - All current data is synthetic (Q-002, DEC-013). A model trained on it would relearn the rules that generated it (GAP-024).
+  - Gotcha is assumed to act as a data processor (interim; DEC-025, Q-009), with one Supabase project per client (DEC-016), so client data cannot be pooled for training without explicit permission.
+- **Options:**
+  1. Rules only, permanently.
+  2. Replace rules with a model once data exists.
+  3. Hybrid: rules create cases and stay the basis for any action; a model, added later, only reorders the review queue and adds a secondary signal.
+- **Decision:** option 3.
+  - **MVP:** rule-based detection (DR-001 to DR-005) with human review of every flag. Further explainable checks, such as salary against the grade band (DR-012), arrive with P8 data. No ML, no LLM scoring.
+  - **Collect now, so ML is possible later:** structured review outcomes (FR-024 status plus a reason code from a fixed list, and the rules that fired), and the RuleConfig and as-of date stored with each analysis (NFR-019).
+  - **Entry criteria for any ML (all required):**
+    1. real client data under an agreement that permits anonymised use to improve detection;
+    2. enough labelled outcomes across more than one pay run. [ASSUMPTION] Several hundred reviewed cases including a few dozen confirmed ghosts is a rule of thumb, not a sourced figure; set the actual threshold from measured precision (FR-061) before any ML work starts;
+    3. evidence that rules have hit their limits (ghosts found by other means that rules missed, or false positives that threshold tuning cannot reduce);
+    4. someone who owns monitoring and retraining.
+  - **Order of introduction:** per-client rule tuning from measured precision (FR-061); then unsupervised anomaly detection as a secondary signal that can raise a record to review but never reach HIGH_RISK alone; then a supervised ranking model trained on review outcomes, compared against a rule-only baseline.
+  - **Never:** an action on anyone's pay based on a model score alone. A human with a stated reason decides.
+- **Consequences:**
+  - Marketing describes the product as explainable rules with human review that is designed to learn from review decisions; it does not claim "AI" (RISK-016).
+  - Follow-up: review reason codes on FR-024 and the review endpoint are tracked in PRO-53 (with PRO-38). Ask for training permission in the first data processing agreement.

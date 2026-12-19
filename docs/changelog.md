@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- DEC-033: rules stay the basis for every action; ML only later as a review-ranking aid, with entry criteria and the review data to collect now (extends DEC-002; BR-002, BR-013, FR-061, NFR-019).
 - `DEPLOY.md`: step-by-step free-tier deployment on Supabase, Render (Docker) and Vercel; first-admin, grant and revoke SQL that writes `audit_log` rows; mock mode stays on; free-tier caveats; post-deploy checklist and troubleshooting. README gains prerequisites and frontend local setup. Drift tests in `test_deploy_files.py` (PRO-47, NFR-015, FR-043, BR-010).
 - `backend/app/domain/masking.py`: `mask_account` (`******1234`; tail shown only for 8+ digits; empty, whitespace, separators, ints, idempotent; unknown types fully masked) and `mask_accounts_in_text` (8+ digit runs, UUIDs kept). Test helper `tests/privacy.py` (`find_unmasked_accounts`, `assert_no_unmasked_accounts`) scans strings, bytes, CSV, dicts, lists and Pydantic models for 10+ digit numbers and optional names, reporting masked forms only (PRO-24, NFR-003, DEC-011).
 - CI frontend job now runs `npm test` (vitest unit and component tests) between lint and build; job name unchanged so required checks still match (NFR-014, PRO-45 follow-up).
