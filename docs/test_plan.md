@@ -1,6 +1,6 @@
 # Test plan
 
-Covers the MVP rebuild (P1–P7) and the test data needed for P8. The strategy summary and Definition of Done are in `QA_Log.md`; findings and test runs are logged there.
+Covers the MVP rebuild (P1–P5 and P7) and the test data needed for P8. P6 payouts are deferred from the MVP. The strategy summary and Definition of Done are in `QA_Log.md`; findings and test runs are logged there.
 
 ## 1. Scope
 
@@ -12,7 +12,7 @@ Covers the MVP rebuild (P1–P7) and the test data needed for P8. The strategy s
 - API authorisation.
 - Review workflow.
 - Network graph.
-- Payout guards.
+- Approved/blocked payee export.
 - Masking and privacy.
 - Audit log.
 - Database security (RLS, append-only).
@@ -24,25 +24,25 @@ Covers the MVP rebuild (P1–P7) and the test data needed for P8. The strategy s
 - Load testing beyond 50,000 rows.
 - Penetration testing (Proposed before real data, P9).
 - Browser matrix testing beyond current Chrome, Firefox and Safari.
-- Live Squad transfers with real money.
+- Payout preview/execution and Squad integration.
 
 ## 2. Approach by level
 
 | Level | Target | Technique | Phase |
 |---|---|---|---|
 | Unit: domain | `domain/detection.py`, `network.py`, `masking.py`, `parsing.py` | Table-driven pytest with tiny DataFrames; property checks (score within 0–100, determinism) | P2, P3 |
-| Unit: services | jobs, audit, Squad client (mock + recorded responses) | pytest with fakes; no network | P3, P6 |
-| API | All endpoints | FastAPI TestClient + in-memory repository + signed test JWTs (JWKS and HS256) | P3–P6 |
+| Unit: services | jobs, audit | pytest with fakes; no network | P3 |
+| API | MVP endpoints | FastAPI TestClient + in-memory repository + signed test JWTs (JWKS and HS256) | P3–P5 |
 | Database | Migration, RLS, triggers, `claim_upload` | SQL scripts against a scratch Supabase project or local Postgres | P1, each new migration |
 | Frontend | Lint, types, build | eslint, tsc, `next build` in CI | P4+ |
-| End-to-end | Full user journey | Manual script (§6) on local and deployed stacks | P5, P6, P7 |
+| End-to-end | Full user journey | Manual script (§6) on local and deployed stacks | P5, P7 |
 | Privacy | No account numbers or names leak | Helper that scans response bodies, CSV exports, audit rows and captured logs for 10-digit sequences and sample names | P2+ |
 | Quality | Precision and recall per rule | Benchmark test on labelled synthetic data | P2+, P8 |
 | Performance | 50,000-row detection < 10 s | Timed pytest (marked `slow`) | P2 |
 
 ## 3. Requirement coverage
 
-Every Must requirement in `requirements.csv` needs at least one test named after its ID (e.g. `test_fr031_rejects_expired_preview`). Key mappings:
+Every in-scope Must requirement in `requirements.csv` needs at least one test named after its ID (e.g. `test_fr002_rejects_missing_required_column`). Key mappings:
 
 | Requirement | Test focus |
 |---|---|
@@ -53,8 +53,7 @@ Every Must requirement in `requirements.csv` needs at least one test named after
 | FR-004, NFR-009 | Run twice gives same state; lease expiry leads to re-queue; max attempts leads to failed |
 | FR-021 | Flagged count equal across summary, list and export |
 | FR-024, FR-044 | Review persists; audit row with before/after |
-| FR-030–FR-032 | Expired, consumed or tampered preview; maker-checker; cap; idempotency; mock default |
-| FR-034 | Bad signature returns 401, state unchanged |
+| FR-030–FR-034 | Deferred from the MVP; test only if sandbox payouts return |
 | FR-041, FR-042, NFR-001 | Valid, expired, wrong-aud and wrong-key tokens; role checks; revocation within 60 s |
 | NFR-002, NFR-005 | Anon key denied on all tables; UPDATE/DELETE/TRUNCATE audit_log fails |
 | NFR-011 | 6th upload in a minute returns 429 |
@@ -67,9 +66,9 @@ Every Must requirement in `requirements.csv` needs at least one test named after
 
 - **Deterministic:** `--seed`, `--rows` (default 10,000), `--as-of`.
 - **Obviously fake identities:** names built from a fixed list of invented syllables or "Test Person 00123"; account numbers in a reserved range (e.g. starting `99`); biometric IDs `TEST-BIO-…`. No real names, NINs or accounts, and nothing copied from `reference/`.
-- **Realistic structure** matching the reference profile:
-  - about 10 ministries;
-  - 5–10 banks with real bank codes;
+- **Generic payroll structure:**
+  - about 10 departments;
+  - 5–10 banks represented in the maintained bank table (verified official codes before use);
   - log-normal salary around ₦290,000 median, range ₦80,000–₦1,500,000;
   - employment dates over 10 years;
   - attendance mostly 85–99%.
@@ -114,26 +113,23 @@ The generator gains optional outputs:
 
 | Environment | Database | Squad | Use |
 |---|---|---|---|
-| Unit/API tests | In-memory fake | Mock | Every commit, CI |
-| Local dev | Personal Supabase project | Mock | Development, E2E by hand |
-| Staging (P7) | Separate Supabase free project | Sandbox | E2E before demo or pilot |
-| Pilot | Client-approved project | Per Q-004 | Only after NFR-012 |
+| Unit/API tests | In-memory fake | Not used | Every commit, CI |
+| Local dev | Personal Supabase project | Not used | Synthetic-data development, E2E by hand |
+| Staging (P7) | Separate Supabase free project | Not used | E2E before demo or pilot |
+| Pilot | Client-approved project | Not used in MVP | Only after legal advice and a data processing agreement (DEC-025) |
 
 ## 6. End-to-end script (manual, P5–P7)
 
 1. Sign in as user A (auditor) and user B (approver).
-2. As A, upload the 10,000-row synthetic file. Status goes queued → processing.
+2. As A, upload the 10,000-row synthetic file with its monthly pay period. Status goes queued → processing.
 3. Kill the backend during processing, then restart it. The upload reaches `completed` (attempts = 2).
 4. Numbers on results equal `analysis_results`. The flagged count is equal on results and cases.
 5. In the browser network tab and the CSV export, no full account number appears.
 6. The graph shows the real seeded account rings; clicking a node opens the case.
-7. As A, clear one flagged record with a note, and confirm another as ghost. Reload: both persist, and the audit log has two rows.
-8. As A, try to preview or execute a payout: 403.
-9. As B, preview: count and total exclude OPEN and CONFIRMED_GHOST records and include the CLEARED one. Mode badge shows MOCK.
-10. As B, execute succeeds in mock mode. Execute again: nobody new is paid.
-11. Wait 15 minutes after a new preview, then execute: rejected as expired.
-12. Make A an approver, then try to execute a preview containing the record A cleared: 403 (maker-checker).
-13. `audit_log` lists every step above.
+7. As A, clear one flagged record with a note, confirm another as a ghost, and escalate a third with a note. As B, resolve the escalated case with a note. Reload: decisions persist and the audit log records each transition.
+8. Export the approved/blocked payee list and verify the included records match their review outcomes; no full account number appears.
+9. Confirm no payment or payout request is sent in the MVP flow.
+10. `audit_log` lists every step above.
 
 ## 7. Entry and exit criteria
 

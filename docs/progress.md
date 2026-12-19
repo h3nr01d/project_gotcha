@@ -1,5 +1,7 @@
 # Progress
 
+**Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
+**Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
@@ -28,9 +30,9 @@
 | P3 | Ingestion, jobs and API | PRO-7 | ⬜ Not started | |
 | P4 | Frontend core | PRO-8 | ⬜ Not started | |
 | P5 | Reviews and network graph | PRO-9 | ⬜ Not started | |
-| P6 | Payouts | PRO-10 | ⬜ Not started (needs Q-004) | |
+| P6 | Payouts | PRO-10 | ⬜ Deferred from MVP (DEC-029) | |
 | P7 | Deployment and CI | PRO-11 | ⬜ Not started | |
-| P8 | Extended data and rules (Proposed) | – | ⬜ Not approved (needs Q-003, DEC-017) | |
+| P8 | Extended data and rules (Proposed) | – | ⬜ Proposed; starts after P7 (DEC-017) | |
 | P9 | Pilot readiness (Proposed) | – | ⬜ Not approved (needs Q-008, Q-009) | |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
@@ -41,8 +43,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - PRO-51: Ruff target is Python 3.12; lint and backend tests passed (PR #12 open).
 - PRO-12: Done — Python 3.12 recorded as DEC-021; Q-014 resolved.
 - PRO-19: In Review — Ruff UP011 fixed; lint and backend tests verified.
-- Close P1: decide the Python version (Q-014 / DEC-021), install dependencies, run `backend/tests` (QA-021), apply the migration to a Supabase project and check RLS and audit_log (QA-022), and run `scripts/check_jwt_mode.py`.
-- Founders: answer the "Answer first" questions in `open_questions.md`.
+- Close P1: install dependencies, run `backend/tests` (QA-021), apply the migration to a Supabase project and check RLS and audit_log (QA-022), and run `scripts/check_jwt_mode.py`.
+- Founder answers Q-001–Q-020 recorded in PRO-52; Q-012 remains open with key-rotation/history-scan action tracked in PRO-22. Q-021 remains open.
 - P2: the sample generator is ready (`sample_data/payroll_100.csv`). Next come the detection module (PRO-23) and masking (PRO-24), both Tech lead. Work is split by owner in Linear project P-PRO-1.
 
 ## Blockers
@@ -51,7 +53,6 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 |---|---|---|
 | Step-1 tests not run; venv has no dependencies (Python 3.9) | P1 sign-off | Tech lead |
 | No Supabase project confirmed for the migration | P1 sign-off (QA-022) | Tech lead |
-| Q-004 (move money or not?) | P6 scope | Founders |
 
 ## Checklist by phase
 
@@ -67,7 +68,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] `supabase/migrations/0001_init.sql` (all tables, RLS lockdown, append-only audit_log, claim_upload)
 - [x] Settings with safe defaults; FastAPI shell; health check
 - [x] `scripts/check_jwt_mode.py`
-- [ ] Decide Python version (Q-014)
+- [x] Decide Python version (Q-014 / DEC-021: Python 3.12)
 - [ ] Tests pass (QA-021)
 - [ ] Migration applied and verified (QA-022)
 - [ ] JWT signing mode checked and recorded in README
@@ -97,9 +98,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Graph endpoint + React Flow on real data
 
 ### P6 Payouts (PRO-10)
-- [ ] Preview, execute with guards, idempotency
-- [ ] Refresh/requery, webhook
-- [ ] Payout UI
+- [ ] Deferred from MVP; only revisit for a future sandbox-only phase (DEC-029)
 
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
@@ -108,6 +107,6 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ## Next steps
 
-1. Answer Q-014 and close P1 (QA-021, QA-022).
-2. Founders answer Q-001, Q-004, Q-002, Q-003, Q-009, Q-006.
+1. Close P1 (QA-021, QA-022).
+2. Complete the PRO-22 hackathon-key rotation/history-scan actions; Q-012 remains open.
 3. Start P2 (PRO-6).
