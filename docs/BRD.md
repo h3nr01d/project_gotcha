@@ -223,7 +223,7 @@ Acceptance criteria for each requirement are in `docs/requirements.csv`; this ta
 | FR-040 | Access | Sign-in | Users sign in with Supabase Auth (email magic link); unauthenticated users are redirected to login. | Must | P4 | Approved |
 | FR-041 | Access | Token verification | Backend verifies Supabase access tokens via JWKS (ES256/RS256) by default, or HS256 with SUPABASE_JWT_SECRET for legacy projects; checks aud, exp, iss. | Must | P3 | Approved |
 | FR-042 | Access | Role-based access | Keep auditor, approver and admin roles from user_roles, looked up per request with ~60 s cache; separate uploader and viewer roles are deferred. | Must | P3 | Approved |
-| FR-043 | Access | Role administration | Admins grant and revoke roles; users cannot grant themselves roles. | Should | P7 | Approved |
+| FR-043 | Access | Role administration | Admins grant and revoke roles; users cannot grant themselves roles. | Should | P7 | In Progress |
 | FR-044 | Audit | Audit log writer | record(actor, action, target, before, after) is called for upload.created, employee.reviewed and role.granted. | Must | P3 | Approved |
 | FR-045 | Audit | Audit log viewer | Admins and auditors can browse and filter the audit log in the UI. | Could | P9 | Proposed |
 | FR-050 | Extended data | Ingest HR master file | Upload an HR staff list (employee_ref, NIN, DOB, grade, step, status, hire/exit dates, phone, address) linked to a payroll upload. | Should | P8 | Proposed |

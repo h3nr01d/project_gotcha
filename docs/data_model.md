@@ -53,7 +53,7 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | name | text | not null |
 | department | text | not null (DEC-026) |
 | salary | numeric(14,2) | ≥ 0; gross monthly naira (DEC-026) |
-| bank_account | text | full NUBAN; backend processing only (DEC-011) |
+| bank_account | text | full NUBAN; backend processing only (DEC-030) |
 | bank_name | text | as supplied |
 | bank_code | text | not null; resolved from bank table (FR-003) |
 | biometric_id | text | nullable |

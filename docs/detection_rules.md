@@ -120,9 +120,9 @@ Each rule lists: purpose, data required, logic, red-flag text, examples, edge ca
 
 - **Status:** Proposed, P8. Data: `nin` (11 digits), `bvn` (11 digits).
 - **Logic:** count per normalised NIN ≥ 2, or per BVN ≥ 2. Validate format; invalid values go to DR-018, not to this rule.
-- **Example:** EMP-Q and EMP-R in different ministries share a NIN → both HIGH (weight 50).
+- **Example:** EMP-Q and EMP-R in different departments share a NIN → both HIGH (weight 50).
 - **Privacy:** NIN and BVN are sensitive identifiers. Store a keyed hash (HMAC) for matching rather than the raw value [Proposed, DEC to raise in P8], and never display them in full.
-- **Tests:** duplicates across ministries; invalid formats; hashing gives the same match result.
+- **Tests:** duplicates across departments; invalid formats; hashing gives the same match result.
 
 ### DR-008 DUPLICATE_CONTACT: phone or email shared
 

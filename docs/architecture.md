@@ -139,7 +139,7 @@ sequenceDiagram
 | Data | Where it lives | Who sees it | Protection |
 |---|---|---|---|
 | Payroll rows (names, salaries, accounts) | `employees` | Backend only; UI via API with masking | RLS lockdown, roles, masking (NFR-002, NFR-003) |
-| Full account numbers | `employees.bank_account` | Backend processing only | DEC-011 |
+| Full account numbers | `employees.bank_account` | Backend processing only | DEC-030 |
 | Tokens | Browser memory / Supabase session | User | JWKS verification (DEC-008) |
 | Future sandbox Squad key, service-role key | Backend env | Backend | Never in repo (NFR-018) |
 | Logs | Host log stream | Team | ids, row numbers, counts only (NFR-004) |
