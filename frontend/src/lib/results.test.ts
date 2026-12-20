@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   casesQueryString,
   flaggedMismatch,
-  ministryChartData,
+  departmentChartData,
   pageCount,
   parseCasesQuery,
   percent,
   ruleChartData,
+  ruleInfoList,
   toEmployeeFilters,
 } from "./results";
 
@@ -23,24 +24,24 @@ describe("ruleChartData", () => {
   it("handles an empty breakdown", () => expect(ruleChartData({ fraud_breakdown: {} })).toEqual([]));
 });
 
-describe("ministryChartData", () => {
-  const m = (ministry: string, total: number, flagged: number) => ({
-    ministry,
+describe("departmentChartData", () => {
+  const m = (department: string, total: number, flagged: number) => ({
+    department,
     total_employees: total,
     flagged_count: flagged,
   });
   it("sorts by flagged and splits flagged/clear", () => {
-    const rows = ministryChartData({ ministry_breakdown: [m("A", 10, 1), m("B", 5, 4)] });
+    const rows = departmentChartData({ department_breakdown: [m("A", 10, 1), m("B", 5, 4)] });
     expect(rows).toEqual([
-      { ministry: "B", flagged: 4, clear: 1, total: 5 },
-      { ministry: "A", flagged: 1, clear: 9, total: 10 },
+      { department: "B", flagged: 4, clear: 1, total: 5 },
+      { department: "A", flagged: 1, clear: 9, total: 10 },
     ]);
   });
   it("folds the tail into Other", () => {
     const many = Array.from({ length: 10 }, (_, i) => m(`M${i}`, 10, 10 - i));
-    const rows = ministryChartData({ ministry_breakdown: many }, 4);
+    const rows = departmentChartData({ department_breakdown: many }, 4);
     expect(rows).toHaveLength(4);
-    expect(rows[3]).toEqual({ ministry: "Other (7)", flagged: 7 + 6 + 5 + 4 + 3 + 2 + 1, clear: 3 + 4 + 5 + 6 + 7 + 8 + 9, total: 70 });
+    expect(rows[3]).toEqual({ department: "Other (7)", flagged: 7 + 6 + 5 + 4 + 3 + 2 + 1, clear: 3 + 4 + 5 + 6 + 7 + 8 + 9, total: 70 });
   });
 });
 
@@ -85,4 +86,13 @@ describe("cases query", () => {
     expect(pageCount(0, 50)).toBe(1);
     expect(pageCount(101, 50)).toBe(3);
   });
+});
+
+describe("ruleInfoList", () => {
+  it("labels skipped rule codes in rule-ID order", () => {
+    expect(ruleInfoList(["SHARED_ACCOUNT", "GHOST_WORKER"])).toBe(
+      "DR-001 Missing biometric, near-perfect attendance, DR-004 Shared bank account (5+ salaries)",
+    );
+  });
+  it("is empty for no codes", () => expect(ruleInfoList([])).toBe(""));
 });

@@ -9,6 +9,7 @@ import type {
   Page,
   PageParams,
   Upload,
+  UploadCreated,
 } from "@/lib/api-types";
 import { backendFetch } from "@/lib/backend";
 
@@ -41,7 +42,7 @@ export function errorMessage(err: unknown): string {
   return "Could not reach the server. Check your connection and try again.";
 }
 
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | boolean | undefined>;
 
 function withQuery(path: string, query?: Query): string {
   if (!query) return path;
@@ -109,11 +110,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const enc = encodeURIComponent;
 
 export const api = {
-  /** POST /api/uploads (auditor). Never retried. */
-  createUpload(file: File): Promise<Upload> {
+  /** POST /api/uploads (auditor). `payPeriod` is `YYYY-MM-01` (DEC-026). Never retried. */
+  createUpload(file: File, payPeriod: string): Promise<UploadCreated> {
     const form = new FormData();
     form.append("file", file);
-    return request<Upload>("/api/uploads", { method: "POST", body: form });
+    form.append("pay_period", payPeriod);
+    return request<UploadCreated>("/api/uploads", { method: "POST", body: form });
   },
 
   listUploads({ limit = DEFAULT_UPLOAD_PAGE, offset = 0 }: PageParams = {}): Promise<Page<Upload>> {

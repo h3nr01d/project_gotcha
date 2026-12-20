@@ -41,6 +41,13 @@ describe("CaseDetail", () => {
     expect(screen.getAllByText(/\*{6}6789/).length).toBeGreaterThanOrEqual(2);
   });
 
+  it("shows an unscored record without inventing a score", () => {
+    render(<CaseDetail employee={employee({ fraud_score: null, classification: null, red_flags: [], rules: [] })} />);
+    expect(screen.getByText("Not scored")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
+    expect(screen.getByText(/Example Department/)).toBeTruthy();
+  });
+
   it("does not display the biometric id itself", () => {
     const { container } = render(<CaseDetail employee={employee({ biometric_id: "TEST-BIO-0001" })} />);
     expect(container.textContent).not.toContain("TEST-BIO-0001");

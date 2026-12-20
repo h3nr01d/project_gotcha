@@ -12,9 +12,13 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-/** Headline numbers. "Flagged" is REVIEW_REQUIRED + HIGH_RISK, the same everywhere (FR-021). */
+/**
+ * Headline numbers. "Flagged" is REVIEW_REQUIRED + HIGH_RISK, the same everywhere (FR-021).
+ * Exposure is the uncapped estimated annual salary of each risk class, never called loss (DEC-024).
+ */
 export function SummaryCards({ summary }: { summary: AnalysisSummary }) {
   const counts = summary.classification_counts;
+  const exposure = summary.estimated_annual_exposure;
   const mismatch = flaggedMismatch(summary);
   const n = (v: number) => v.toLocaleString("en-NG");
   return (
@@ -28,7 +32,7 @@ export function SummaryCards({ summary }: { summary: AnalysisSummary }) {
           {n(mismatch.expected)}). Showing the classification counts; please report this.
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Employees" value={n(summary.total_employees)} />
         <Stat
           label="Flagged"
@@ -37,7 +41,16 @@ export function SummaryCards({ summary }: { summary: AnalysisSummary }) {
         />
         <Stat label="High risk" value={n(counts.HIGH_RISK ?? 0)} />
         <Stat label="Review required" value={n(counts.REVIEW_REQUIRED ?? 0)} />
-        <Stat label="Estimated loss" value={formatNaira(summary.estimated_loss, { compact: true })} hint="Per pay run" />
+        <Stat
+          label="High-risk exposure"
+          value={formatNaira(exposure?.high_risk ?? 0, { compact: true })}
+          hint="Estimated per year; not a confirmed loss"
+        />
+        <Stat
+          label="Review exposure"
+          value={formatNaira(exposure?.review_required ?? 0, { compact: true })}
+          hint="Estimated per year; not a confirmed loss"
+        />
       </dl>
     </section>
   );

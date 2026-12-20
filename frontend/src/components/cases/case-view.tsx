@@ -42,7 +42,7 @@ export function CaseDetail({ employee: e }: { employee: Employee }) {
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-white">{e.employee_ref}</h1>
           <p className="text-sm text-app-muted">
-            {e.name} · {e.ministry}
+            {e.name} · {e.department}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export function CaseDetail({ employee: e }: { employee: Employee }) {
             Fraud score
           </h2>
           <p className="mt-2 text-4xl font-semibold text-white tabular-nums">
-            {Math.round(e.fraud_score)}
+            {e.fraud_score === null ? "—" : Math.round(e.fraud_score)}
             <span className="text-base font-normal text-app-muted"> / 100</span>
           </p>
           <p className="mt-1 text-xs text-app-muted">

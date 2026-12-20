@@ -121,7 +121,7 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
               </caption>
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-app-muted">
                 <tr>
-                  {["Row", "Employee", "Ministry", "Salary", "Account", "Score", "Classification", "Rules", "Review"].map((h) => (
+                  {["Row", "Employee", "Department", "Salary", "Account", "Score", "Classification", "Rules", "Review"].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
                       {h}
                     </th>
@@ -138,10 +138,10 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
                       </Link>
                       <span className="block text-xs font-normal text-app-muted">{e.name}</span>
                     </th>
-                    <td className="px-4 py-3 text-white">{e.ministry}</td>
+                    <td className="px-4 py-3 text-white">{e.department}</td>
                     <td className="px-4 py-3 tabular-nums text-white">{formatNaira(e.salary)}</td>
                     <td className="px-4 py-3 font-mono text-xs text-white">{displayAccount(e.bank_account)}</td>
-                    <td className="px-4 py-3 tabular-nums text-white">{Math.round(e.fraud_score)}</td>
+                    <td className="px-4 py-3 tabular-nums text-white">{e.fraud_score === null ? "—" : Math.round(e.fraud_score)}</td>
                     <td className="px-4 py-3">
                       <ClassificationBadge value={e.classification} />
                     </td>
