@@ -1,26 +1,29 @@
 # API response contract (PRO-31)
 
-This draft publishes request and response shapes for the planned upload, analysis, employee and bank endpoints; it does not implement routes. Field names and enumerations follow the current migration and requirements, with unresolved choices called out below.
+This draft publishes request and response shapes for the planned upload, analysis, employee and bank endpoints; it does not implement routes. Shapes follow accepted MVP decisions; the current migration may need updates during implementation.
 
 ## Conventions and access
 
 - All endpoints below require `Authorization: Bearer <Supabase access token>` (NFR-001). Role names are exactly `auditor`, `approver` and `admin` (the `user_roles` constraint and `backend/app/deps.py`).
 - `POST /api/uploads` is for `auditor`, matching FR-001. Read endpoints are proposed for all three roles; endpoint-specific read grants are not yet specified.
 - Responses never expose a full bank account number. `bank_account` uses the masked form `******1234` (NFR-003).
-- Upload, employee and analysis fields follow `supabase/migrations/0001_init.sql` and `docs/data_model.md`. Examples use synthetic identifiers and values only.
+- Upload, employee and analysis fields follow accepted decisions and `docs/data_model.md`. Examples use synthetic identifiers and values only.
 - These are planned response shapes. The current backend has no corresponding P3 endpoint routers or Pydantic response models.
 
 ## Uploads
 
 ### Create
 
-`POST /api/uploads` — bearer token; `auditor` role. Accepts one CSV file as `multipart/form-data` in the `file` part. A successful request creates a queued job and writes the `upload.created` audit action (FR-044). Response: `202 Accepted`, an upload object.
+`POST /api/uploads` — bearer token; `auditor` role. Accepts one CSV file as `multipart/form-data` in the `file` part, plus a required `pay_period` field (DEC-026). A successful request creates a queued job and writes the `upload.created` audit action (FR-044). Response: `202 Accepted`, an upload object.
+
+`pay_period` is the month the payroll run covers, written as the first day of that month in ISO format (`YYYY-MM-01`, for example `2026-12-01`). It is required: a missing or malformed value returns `422`, and the form must ask for it. Every upload object in the responses below carries `pay_period` in the same format.
 
 Request example (the file contents are synthetic CSV bytes and are not reproduced here):
 
 ```text
 Content-Type: multipart/form-data
 file: synthetic-payroll.csv (text/csv)
+pay_period: 2026-12-01
 ```
 
 Response example:
@@ -29,6 +32,7 @@ Response example:
 {
   "id": "11111111-1111-4111-8111-111111111111",
   "filename": "synthetic-payroll.csv",
+  "pay_period": "2026-12-01",
   "total_rows": 1,
   "status": "queued",
   "error": null,
@@ -50,6 +54,7 @@ Response example:
     {
       "id": "11111111-1111-4111-8111-111111111111",
       "filename": "synthetic-payroll.csv",
+      "pay_period": "2026-12-01",
       "total_rows": 1,
       "status": "completed",
       "error": null,
@@ -74,6 +79,7 @@ Response example:
 {
   "id": "11111111-1111-4111-8111-111111111111",
   "filename": "synthetic-payroll.csv",
+  "pay_period": "2026-12-01",
   "total_rows": 1,
   "status": "processing",
   "error": null,
@@ -94,7 +100,10 @@ Response example:
   "upload_id": "11111111-1111-4111-8111-111111111111",
   "total_employees": 1,
   "flagged_count": 1,
-  "estimated_loss": 100000.0,
+  "estimated_annual_exposure": {
+    "high_risk": 0.0,
+    "review_required": 1200000.0
+  },
   "classification_counts": {
     "VERIFIED": 0,
     "REVIEW_REQUIRED": 1,
@@ -103,9 +112,9 @@ Response example:
   "fraud_breakdown": {
     "SHARED_ACCOUNT": 1
   },
-  "ministry_breakdown": [
+  "department_breakdown": [
     {
-      "ministry": "Example Ministry",
+      "department": "Example Department",
       "total_employees": 1,
       "flagged_count": 1
     }
@@ -115,7 +124,7 @@ Response example:
 }
 ```
 
-`classification_counts` uses the three database classifications. `fraud_breakdown` uses stable rule codes (the same codes stored in `employees.rules[]`). The `ministry_breakdown` item keys are a proposed rendering of the documented per-ministry totals.
+`classification_counts` uses the three classifications. `fraud_breakdown` uses stable rule codes (the same codes stored in `employees.rules[]`). `estimated_annual_exposure` sums gross monthly salary by class and multiplies by 12, without a cap (DEC-024). `department_breakdown` reports per-department totals and flagged counts (DEC-026).
 
 ## Employees
 
@@ -145,7 +154,7 @@ Response example for `?classification=REVIEW_REQUIRED&rule=SHARED_ACCOUNT&review
       "row_number": 1,
       "employee_ref": "EMP-A",
       "name": "EMP-A",
-      "ministry": "Example Ministry",
+      "department": "Example Department",
       "salary": 100000.0,
       "bank_account": "******1234",
       "bank_name": "Example Bank",
@@ -191,7 +200,7 @@ Response example:
   "row_number": 1,
   "employee_ref": "EMP-A",
   "name": "EMP-A",
-  "ministry": "Example Ministry",
+  "department": "Example Department",
   "salary": 100000.0,
   "bank_account": "******1234",
   "bank_name": "Example Bank",
@@ -221,7 +230,7 @@ Response example:
 
 ## Banks
 
-`GET /api/banks` — bearer token; `auditor`, `approver` or `admin` (proposed). No request body or filters. Response: `200 OK`, a list of `{code, name}` values. The response shape does not constrain whether the source is a fixed supported-bank list or a complete CBN/NIBSS list.
+`GET /api/banks` — bearer token; `auditor`, `approver` or `admin` (proposed). No request body or filters. Response: `200 OK`, a list of `{code, name}` values for active banks. This is reference data, not a payout feature, and stays in the MVP (FR-035). The source is the `banks` table seeded from a current CBN/NIBSS list (DEC-026).
 
 Response example:
 
@@ -255,8 +264,7 @@ For validation failures, `detail` may be an array of `{loc, msg, type}` entries 
 - PRO-31 and `docs/implementation_plan.md` describe the summary and employee detail but do not settle their URL paths; the nested analysis path and employee-ID path above are proposed.
 - The source documents do not specify upload-list pagination, page defaults, or employee sort-field/order defaults. This draft uses `limit`/`offset`; employee `limit` is capped at 500. Confirm query parameter defaults and allowed sort fields before implementation.
 - Read-role grants and whether `admin` may create uploads are not specified per endpoint. `auditor` for create follows FR-001; shared read access is a proposal, not an established authorization policy.
-- `ministry_breakdown` item keys and the complete `fraud_breakdown` object contract are not defined by the schema. `estimated_loss` exists in `analysis_results`, but its calculation remains open under Q-005.
+- The complete `fraud_breakdown` object contract is not defined by the schema.
 - Current `backend/app/main.py` includes `error_id` for unhandled 500s, while its HTTP, validation and rate-limit handlers omit it. The all-error `error_id` envelope requested by PRO-31 needs implementation alignment.
-- Migration `0001_init.sql` has no bank table. `DATA-009` calls for a maintained, versioned bank-code table, and Q-019 (fixed list versus all CBN-licensed banks) remains open.
+- Migration `0001_init.sql` has no bank table. `DATA-009` and DEC-026 require a maintained bank-code table seeded from a current CBN/NIBSS list verified against an official source.
 - Upload creation is multipart because FR-001 is a CSV upload; confirm the form field name and whether the accepted response should be `202` before implementing.
-- Q-011 (single Supabase project per client) and Q-013 (backend host) remain undecided; they are outside this response-shape contract.
