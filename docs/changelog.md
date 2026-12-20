@@ -27,6 +27,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 - `scripts/make_sample.py`: deterministic synthetic payroll generator with a ground-truth labels file, seeded fraud, noisy ghosts and legitimate lookalikes; committed 100-row sample in `sample_data/`; 26 tests in `backend/tests/test_make_sample.py` (DATA-005, DEC-013, DEC-022, PRO-25).
 
 ### Changed
+- Uploads list shows each upload's pay period, e.g. "Nov 2026" (PRO-36, DEC-026, QA-049).
 - Frontend follows the #16 contract: `ministry` → `department` (chart, cases list, case detail), "Estimated loss" → separate high-risk and review annual exposure (DEC-024), results show `as_of` and skipped rules, `createUpload` sends `pay_period` (DEC-026), and unscored records show "Not scored" (PRO-37, FR-021, QA-048).
 - Recorded founder answers for Q-001–Q-020 (Q-012 remains open), added DEC-023–DEC-027, aligned MVP scope and requirements, planning, architecture, data/API contracts, gap/risk, and test documentation, and regenerated `resource/BRD.pdf` (PRO-52).
 - Restored DEC-003, DEC-004, DEC-010, DEC-011 and DEC-014 as superseded and recorded the founders' answers as new DEC-028 to DEC-031; kept the bank list endpoint in the MVP (FR-035); made `pay_period` required in every upload object (DEC-026); answered Q-021 as invite-only sign-in (DEC-032); NFR-014 now covers frontend tests (PRO-52).

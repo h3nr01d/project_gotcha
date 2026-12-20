@@ -31,3 +31,15 @@ export function duration(startIso: string, endIso: string | null): string {
   const mins = Math.round(secs / 60);
   return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
 }
+
+/** "Nov 2026" for a `YYYY-MM-01` pay period (DEC-026); the raw value if it is not one. Timezone-proof. */
+export function formatPayPeriod(value: string): string {
+  const m = /^(\d{4})-(\d{2})-01$/.exec(value);
+  const month = m ? Number(m[2]) : 0;
+  if (!m || month < 1 || month > 12) return value;
+  return new Date(Date.UTC(Number(m[1]), month - 1, 1)).toLocaleString("en-NG", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

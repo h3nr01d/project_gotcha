@@ -63,6 +63,7 @@ export function upload(overrides: Partial<import("@/lib/api-types").Upload> = {}
   return {
     id: "up-1",
     filename: "synthetic-payroll.csv",
+    pay_period: "2026-11-01",
     total_rows: 100,
     status: "completed",
     error: null,

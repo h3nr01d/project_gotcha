@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { duration, isActive, isRetrying, parsePage, uploadsOffset } from "./uploads";
+import { duration, formatPayPeriod, isActive, isRetrying, parsePage, uploadsOffset } from "./uploads";
 
 describe("upload status helpers", () => {
   it.each([
@@ -35,4 +35,12 @@ describe("duration", () => {
     ["2026-12-06T12:00:00Z", "2026-12-06T13:05:00Z", "1 h 5 min"],
     ["2026-12-06T12:00:00Z", null, ""],
   ])("%s → %s = %s", (a, b, out) => expect(duration(a, b)).toBe(out));
+});
+
+describe("formatPayPeriod (DEC-026)", () => {
+  it("shows month and year without timezone drift", () => {
+    expect(formatPayPeriod("2026-11-01")).toBe("Nov 2026");
+    expect(formatPayPeriod("2027-01-01")).toBe("Jan 2027");
+  });
+  it.each(["2026-11-15", "2026-13-01", "Nov 2026", ""])("returns %j unchanged", (v) => expect(formatPayPeriod(v)).toBe(v));
 });

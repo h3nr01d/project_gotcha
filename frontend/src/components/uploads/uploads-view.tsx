@@ -9,7 +9,7 @@ import { UploadStatusBadge } from "@/components/data/badges";
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
 import { DEFAULT_UPLOAD_PAGE, api } from "@/lib/api";
 import { pageCount } from "@/lib/results";
-import { POLL_MS, duration, isActive, isRetrying, parsePage, uploadsOffset } from "@/lib/uploads";
+import { POLL_MS, duration, formatPayPeriod, isActive, isRetrying, parsePage, uploadsOffset } from "@/lib/uploads";
 import { useApi } from "@/lib/use-api";
 
 const fmt = (iso: string) =>
@@ -83,7 +83,7 @@ export function UploadsView() {
               <caption className="sr-only">Uploads, newest first</caption>
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-app-muted">
                 <tr>
-                  {["File", "Uploaded", "Rows", "Status", "Took", "Open"].map((h) => (
+                  {["File", "Pay period", "Uploaded", "Rows", "Status", "Took", "Open"].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
                       {h}
                     </th>
@@ -98,6 +98,7 @@ export function UploadsView() {
                       <th scope="row" className="px-4 py-3 font-medium text-white">
                         {u.filename}
                       </th>
+                      <td className="px-4 py-3 whitespace-nowrap text-white">{formatPayPeriod(u.pay_period)}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-app-muted">{fmt(u.created_at)}</td>
                       <td className="px-4 py-3 tabular-nums text-white">{u.total_rows.toLocaleString("en-NG")}</td>
                       <td className="px-4 py-3">

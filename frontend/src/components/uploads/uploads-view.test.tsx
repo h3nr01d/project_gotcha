@@ -49,6 +49,7 @@ describe("UploadsView (FR-005)", () => {
     expect(screen.queryByRole("link", { name: /for queued\.csv/ })).toBeNull();
     expect(screen.getByText("Queued")).toBeTruthy();
     expect(screen.getByText("42 s")).toBeTruthy();
+    expect(screen.getAllByText("Nov 2026")).toHaveLength(2);
   });
 
   it("shows the failure reason and a retrying note", async () => {
