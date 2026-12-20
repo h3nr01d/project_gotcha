@@ -52,3 +52,12 @@ describe("displayAccount (NFR-003)", () => {
   it("never shows short values", () => expect(displayAccount("12")).toBe("******"));
   it("handles empty", () => expect(displayAccount(null)).toBe("—"));
 });
+
+describe("maskAccountsInText (NFR-003)", () => {
+  it("masks long digit runs in evidence", async () => {
+    const { maskAccountsInText } = await import("./fraud");
+    expect(maskAccountsInText("Account 0123456789 linked to 5 employees")).toBe("Account ******6789 linked to 5 employees");
+    expect(maskAccountsInText("Account ******1234 linked to 5")).toBe("Account ******1234 linked to 5");
+    expect(maskAccountsInText("99.6% attendance, 5 salaries")).toBe("99.6% attendance, 5 salaries");
+  });
+});

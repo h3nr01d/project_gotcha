@@ -1,5 +1,7 @@
 /**
- * Response shapes from docs/api_contract.md (PRO-31, draft in PR #13). Keep in step with it.
+ * Response shapes served by the backend (`backend/app/api/schemas.py`, PRO-31) after the
+ * PR #16 scope change: departments (DEC-026), annual exposure by risk class (DEC-024) and a
+ * required pay period per upload (DEC-026). Keep in step with docs/api_contract.md.
  * Account numbers arrive masked (`******1234`, NFR-003); the UI must never unmask them.
  */
 
@@ -13,12 +15,30 @@ export type FlagType = "ATTENDANCE" | "BIOMETRIC" | "SALARY" | "NETWORK";
 export interface Upload {
   id: string;
   filename: string;
+  /** First day of the pay month, `YYYY-MM-01` (DEC-026). */
+  pay_period: string;
   total_rows: number;
   status: UploadStatus;
   error: string | null;
   attempts: number;
   created_at: string;
   completed_at: string | null;
+}
+
+/** Row/column problem the parser accepted or rejected. Never carries the cell value. */
+export interface UploadIssue {
+  row: number | null;
+  column: string | null;
+  type: string;
+  message: string;
+}
+
+/** 202 body of `POST /api/uploads`: the queued upload plus parser warnings (FR-003). */
+export interface UploadCreated extends Upload {
+  /** First 200 warnings; `quality` has the full counts per issue type. */
+  warnings: UploadIssue[];
+  quality: Record<string, number>;
+  dropped_columns: string[];
 }
 
 export interface Page<T> {
@@ -28,8 +48,8 @@ export interface Page<T> {
   offset: number;
 }
 
-export interface MinistryBreakdown {
-  ministry: string;
+export interface DepartmentBreakdown {
+  department: string;
   total_employees: number;
   flagged_count: number;
 }
@@ -38,13 +58,19 @@ export interface AnalysisSummary {
   upload_id: string;
   total_employees: number;
   flagged_count: number;
-  estimated_loss: number;
+  /** Uncapped estimated annual exposure per risk class, in naira. Not loss (DEC-024). */
+  estimated_annual_exposure: { high_risk: number; review_required: number };
   classification_counts: Record<Classification, number>;
   /** Count per stable rule code, e.g. `{ "SHARED_ACCOUNT": 14 }`. */
   fraud_breakdown: Record<string, number>;
-  ministry_breakdown: MinistryBreakdown[];
+  department_breakdown: DepartmentBreakdown[];
+  /** Date the rules measured against (last day of the pay month), `YYYY-MM-DD`. */
+  as_of: string | null;
+  /** Rule codes not run because the file lacked the columns they need. */
+  rules_skipped: string[];
+  rule_config: Record<string, unknown> | null;
   analysis_duration_seconds: number;
-  processed_at: string;
+  processed_at: string | null;
 }
 
 export interface RedFlag {
@@ -62,16 +88,17 @@ export interface Employee {
   row_number: number;
   employee_ref: string;
   name: string;
-  ministry: string;
+  department: string;
   salary: number;
   bank_account: string;
-  bank_name: string;
-  bank_code: string;
+  bank_name: string | null;
+  bank_code: string | null;
   biometric_id: string | null;
   attendance_rate: number | null;
   employment_date: string | null;
-  fraud_score: number;
-  classification: Classification;
+  /** Null until the upload's analysis has run. */
+  fraud_score: number | null;
+  classification: Classification | null;
   red_flags: RedFlag[];
   rules: string[];
   review_status: ReviewStatus;
@@ -89,10 +116,26 @@ export interface EmployeeFilters {
   classification?: Classification;
   rule?: string;
   review_status?: ReviewStatus;
+  /** Only REVIEW_REQUIRED and HIGH_RISK rows. */
+  flagged?: boolean;
   limit?: number;
   offset?: number;
   sort_by?: "row_number" | "fraud_score";
   sort_order?: "asc" | "desc";
+}
+
+/** Filters the payee-list export shares with the employee list (FR-026). */
+export type PayeeFilters = Pick<EmployeeFilters, "classification" | "rule" | "review_status" | "flagged">;
+
+export type PayeeStatus = "APPROVED" | "BLOCKED";
+
+/** `GET /api/uploads/{id}/payee-list`: what the CSV would contain (PRO-54). */
+export interface PayeeListSummary {
+  upload_id: string;
+  total: number;
+  approved: number;
+  blocked: number;
+  reasons: { payee_status: PayeeStatus; reason: string; count: number }[];
 }
 
 export interface PageParams {
