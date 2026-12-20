@@ -45,6 +45,13 @@ describe("api client", () => {
     });
   });
 
+  it("sends the flagged filter as a boolean string", async () => {
+    backendFetch.mockResolvedValue(json({ items: [], total: 0, limit: 50, offset: 0 }));
+    await api.listEmployees("u1", { flagged: true });
+    const url = new URL(backendFetch.mock.calls[0][0], "http://x");
+    expect(url.searchParams.get("flagged")).toBe("true");
+  });
+
   it.each([
     ["getUpload", () => api.getUpload("abc"), "/api/uploads/abc"],
     ["getAnalysis", () => api.getAnalysis("abc"), "/api/uploads/abc/analysis"],
@@ -60,14 +67,15 @@ describe("api client", () => {
     expect(await api.listBanks()).toEqual([{ code: "TEST-001", name: "Example Bank" }]);
   });
 
-  it("uploads multipart with field `file`", async () => {
+  it("uploads multipart with fields `file` and `pay_period` (DEC-026)", async () => {
     backendFetch.mockResolvedValue(json({ id: "u1", status: "queued" }, 202));
     const file = new File(["employee_id\n"], "synthetic.csv", { type: "text/csv" });
-    const up = await api.createUpload(file);
+    const up = await api.createUpload(file, "2026-11-01");
     const [path, init] = backendFetch.mock.calls[0];
     expect(path).toBe("/api/uploads");
     expect(init.method).toBe("POST");
     expect((init.body as FormData).get("file")).toBeInstanceOf(File);
+    expect((init.body as FormData).get("pay_period")).toBe("2026-11-01");
     expect(up.status).toBe("queued");
   });
 
@@ -113,7 +121,7 @@ describe("api client", () => {
 
   it("never retries a write", async () => {
     backendFetch.mockResolvedValue(new Response("", { status: 503 }));
-    const p = api.createUpload(new File(["x"], "a.csv")).catch((e) => e);
+    const p = api.createUpload(new File(["x"], "a.csv"), "2026-11-01").catch((e) => e);
     await vi.runAllTimersAsync();
     expect((await p).status).toBe(503);
     expect(backendFetch).toHaveBeenCalledTimes(1);
@@ -121,7 +129,7 @@ describe("api client", () => {
 
   it("never retries a write after a network error", async () => {
     backendFetch.mockRejectedValue(new TypeError("Failed to fetch"));
-    await expect(api.createUpload(new File(["x"], "a.csv"))).rejects.toBeInstanceOf(TypeError);
+    await expect(api.createUpload(new File(["x"], "a.csv"), "2026-11-01")).rejects.toBeInstanceOf(TypeError);
     expect(backendFetch).toHaveBeenCalledTimes(1);
   });
 
