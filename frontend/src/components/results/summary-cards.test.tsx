@@ -26,8 +26,10 @@ describe("SummaryCards", () => {
     expect(statValue("Flagged")).toBe("10");
   });
 
-  it("formats the estimated loss in naira", () => {
+  it("shows annual exposure per risk class in naira and never calls it loss (DEC-024)", () => {
     render(<SummaryCards summary={summary()} />);
-    expect(statValue("Estimated loss")).toMatch(/₦1\.5M/);
+    expect(statValue("High-risk exposure")).toMatch(/₦1\.5M/);
+    expect(statValue("Review exposure")).toMatch(/₦4\.2M/);
+    expect(screen.queryByText(/estimated loss/i)).toBeNull();
   });
 });

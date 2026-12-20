@@ -4,11 +4,11 @@ import { use } from "react";
 import Link from "next/link";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
-import { MinistryChart } from "@/components/results/ministry-chart";
+import { DepartmentChart } from "@/components/results/department-chart";
 import { RuleChart } from "@/components/results/rule-chart";
 import { SummaryCards } from "@/components/results/summary-cards";
 import { ApiError, api } from "@/lib/api";
-import { ministryChartData, ruleChartData } from "@/lib/results";
+import { departmentChartData, ruleChartData, ruleInfoList } from "@/lib/results";
 import { useApi } from "@/lib/use-api";
 
 export function ResultsView({ params }: { params: Promise<{ uploadId: string }> }) {
@@ -23,7 +23,9 @@ export function ResultsView({ params }: { params: Promise<{ uploadId: string }> 
           <h1 className="text-2xl font-semibold tracking-tight text-white">Results</h1>
           {data && (
             <p className="text-sm text-app-muted">
-              Analysed {new Date(data.processed_at).toLocaleString("en-NG")} in {data.analysis_duration_seconds.toFixed(1)}s
+              {data.as_of && <>Measured as of {data.as_of}. </>}
+              {data.processed_at && <>Analysed {new Date(data.processed_at).toLocaleString("en-NG")} </>}
+              in {data.analysis_duration_seconds.toFixed(1)}s
             </p>
           )}
         </div>
@@ -47,6 +49,11 @@ export function ResultsView({ params }: { params: Promise<{ uploadId: string }> 
       {data && (
         <>
           <SummaryCards summary={data} />
+          {data.rules_skipped.length > 0 && (
+            <p role="note" className="rounded-lg border border-app-border bg-white/[0.03] px-3 py-2 text-sm text-app-muted">
+              Not checked, because the file has no column for them: {ruleInfoList(data.rules_skipped)}.
+            </p>
+          )}
           {data.total_employees === 0 ? (
             <EmptyState title="This upload has no employee rows." />
           ) : (
@@ -56,7 +63,7 @@ export function ResultsView({ params }: { params: Promise<{ uploadId: string }> 
               ) : (
                 <EmptyState title="No rule fired on this upload." />
               )}
-              <MinistryChart data={ministryChartData(data)} />
+              <DepartmentChart data={departmentChartData(data)} />
             </div>
           )}
         </>

@@ -2,20 +2,20 @@
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import type { MinistryBar } from "@/lib/results";
+import type { DepartmentBar } from "@/lib/results";
 
 const AXIS = { fill: "rgba(255,255,255,0.62)", fontSize: 12 };
 
-export function MinistryChart({ data }: { data: MinistryBar[] }) {
+export function DepartmentChart({ data }: { data: DepartmentBar[] }) {
   return (
     <figure className="rounded-xl border border-app-border bg-white/[0.02] p-4">
-      <figcaption className="mb-3 text-sm font-medium text-white">Flagged records by ministry</figcaption>
+      <figcaption className="mb-3 text-sm font-medium text-white">Flagged records by department</figcaption>
       <div aria-hidden className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
             <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.08)" />
             <XAxis type="number" allowDecimals={false} tick={AXIS} stroke="rgba(255,255,255,0.2)" />
-            <YAxis type="category" dataKey="ministry" width={140} tick={AXIS} stroke="rgba(255,255,255,0.2)" />
+            <YAxis type="category" dataKey="department" width={140} tick={AXIS} stroke="rgba(255,255,255,0.2)" />
             <Tooltip
               cursor={{ fill: "rgba(255,255,255,0.04)" }}
               contentStyle={{ background: "#0d1426", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8 }}
@@ -27,18 +27,18 @@ export function MinistryChart({ data }: { data: MinistryBar[] }) {
         </ResponsiveContainer>
       </div>
       <table className="sr-only">
-        <caption>Flagged records by ministry</caption>
+        <caption>Flagged records by department</caption>
         <thead>
           <tr>
-            <th scope="col">Ministry</th>
+            <th scope="col">Department</th>
             <th scope="col">Flagged</th>
             <th scope="col">Employees</th>
           </tr>
         </thead>
         <tbody>
           {data.map((d) => (
-            <tr key={d.ministry}>
-              <th scope="row">{d.ministry}</th>
+            <tr key={d.department}>
+              <th scope="row">{d.department}</th>
               <td>{d.flagged}</td>
               <td>{d.total}</td>
             </tr>

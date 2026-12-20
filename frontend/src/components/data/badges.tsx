@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 const base = "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset";
 
-export function ClassificationBadge({ value }: { value: Classification }) {
+export function ClassificationBadge({ value }: { value: Classification | null }) {
+  if (value === null) return <span className={cn(base, "bg-white/5 text-app-muted ring-white/15")}>Not scored</span>;
   const c = CLASSIFICATIONS[value];
   return <span className={cn(base, c.className)}>{c.label}</span>;
 }

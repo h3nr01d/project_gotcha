@@ -20,28 +20,37 @@ export function ruleChartData(summary: Pick<AnalysisSummary, "fraud_breakdown">)
     .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
 }
 
-export interface MinistryBar {
-  ministry: string;
+/** "DR-001 Label, DR-003 Label" for rule codes, in rule-ID order. */
+export function ruleInfoList(codes: string[]): string {
+  return codes
+    .map((c) => ruleInfo(c))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((i) => `${i.id} ${i.label}`)
+    .join(", ");
+}
+
+export interface DepartmentBar {
+  department: string;
   flagged: number;
   clear: number;
   total: number;
 }
 
-/** Ministries with the most flagged records first; the rest are summed into "Other". */
-export function ministryChartData(summary: Pick<AnalysisSummary, "ministry_breakdown">, limit = 8): MinistryBar[] {
-  const rows = [...(summary.ministry_breakdown ?? [])]
+/** Departments with the most flagged records first; the rest are summed into "Other". */
+export function departmentChartData(summary: Pick<AnalysisSummary, "department_breakdown">, limit = 8): DepartmentBar[] {
+  const rows = [...(summary.department_breakdown ?? [])]
     .map((m) => ({
-      ministry: m.ministry,
+      department: m.department,
       flagged: m.flagged_count,
       clear: Math.max(0, m.total_employees - m.flagged_count),
       total: m.total_employees,
     }))
-    .sort((a, b) => b.flagged - a.flagged || b.total - a.total || a.ministry.localeCompare(b.ministry));
+    .sort((a, b) => b.flagged - a.flagged || b.total - a.total || a.department.localeCompare(b.department));
   if (rows.length <= limit) return rows;
   const rest = rows.slice(limit - 1);
   const other = rest.reduce(
     (acc, r) => ({ ...acc, flagged: acc.flagged + r.flagged, clear: acc.clear + r.clear, total: acc.total + r.total }),
-    { ministry: `Other (${rest.length})`, flagged: 0, clear: 0, total: 0 },
+    { department: `Other (${rest.length})`, flagged: 0, clear: 0, total: 0 },
   );
   return [...rows.slice(0, limit - 1), other];
 }
