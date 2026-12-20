@@ -330,6 +330,20 @@ The status change and its `employee.reviewed` audit row are written in one datab
 }
 ```
 
+### Current user
+
+`GET /api/me` — bearer token; any signed-in user, even one with no role. The browser never reads `user_roles`, so the case screen asks here which review buttons to show (PRO-40). `review_actions` maps each current status to the statuses this user may change a case to; a status with no allowed change is absent. The review endpoint still checks every change, so this list only hides buttons.
+
+```json
+{
+  "id": "44444444-4444-4444-8444-444444444444",
+  "roles": ["auditor"],
+  "review_actions": { "OPEN": ["CLEARED", "CONFIRMED_GHOST", "ESCALATED"] }
+}
+```
+
+Errors: `401` no or invalid token, `503` roles could not be read.
+
 ## Payee list (FR-026)
 
 The MVP's output (DEC-029): an approved/blocked list the client's own payroll system pays from. A record is `APPROVED` when it is `VERIFIED`, or when a reviewer marked it `CLEARED`. Every other record is `BLOCKED`, with a fixed reason. Review decisions win over the detection result, and unexpected values fail closed (`BLOCKED`).

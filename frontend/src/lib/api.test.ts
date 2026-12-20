@@ -185,3 +185,45 @@ describe("payee list (FR-026, PRO-54)", () => {
     [null, "payee-list-u-1.csv"],
   ])("attachmentName(%j) = %j", (header, want) => expect(attachmentName(header, "u-1")).toBe(want));
 });
+
+describe("review (FR-024, PRO-40)", () => {
+  beforeEach(() => backendFetch.mockReset());
+
+  it("reads the signed-in user's roles and actions", async () => {
+    const me = { id: "u-1", roles: ["auditor"], review_actions: { OPEN: ["CLEARED"] } };
+    backendFetch.mockResolvedValue(json(me));
+    expect(await api.getMe()).toEqual(me);
+    expect(backendFetch.mock.calls[0][0]).toBe("/api/me");
+  });
+
+  it("sends a review as JSON PATCH with the status the reviewer saw", async () => {
+    backendFetch.mockResolvedValue(json({ id: "e/1", review_status: "CLEARED" }));
+    await api.reviewEmployee("e/1", { status: "CLEARED", expected_status: "OPEN", note: "Checked" });
+    const [path, init] = backendFetch.mock.calls[0];
+    expect(path).toBe("/api/employees/e%2F1/review");
+    expect(init.method).toBe("PATCH");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(init.body)).toEqual({ status: "CLEARED", expected_status: "OPEN", note: "Checked" });
+  });
+
+  it("never retries a review, even on 503", async () => {
+    backendFetch.mockResolvedValue(new Response("", { status: 503 }));
+    await expect(api.reviewEmployee("e1", { status: "CLEARED", expected_status: "OPEN", note: "x" })).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the 409 detail when the case changed", async () => {
+    backendFetch.mockResolvedValue(json({ detail: "The case changed", status_code: 409, error_id: "e9" }, 409));
+    const err = await api.reviewEmployee("e1", { status: "CLEARED", expected_status: "OPEN", note: "x" }).catch((e) => e);
+    expect(err).toMatchObject({ status: 409, detail: "The case changed", errorId: "e9" });
+  });
+
+  it("unwraps the review history", async () => {
+    const entry = { from_status: "OPEN", to_status: "CLEARED", note: "ok", reviewed_by: "u-1", reviewed_at: "2026-12-20T10:00:00Z" };
+    backendFetch.mockResolvedValue(json({ items: [entry] }));
+    expect(await api.listReviews("e1")).toEqual([entry]);
+    expect(backendFetch.mock.calls[0][0]).toBe("/api/employees/e1/reviews");
+  });
+});

@@ -6,10 +6,14 @@ import type {
   Employee,
   EmployeeFilters,
   FieldError,
+  Me,
   Page,
   PageParams,
   PayeeFilters,
   PayeeListSummary,
+  ReviewEntry,
+  ReviewHistory,
+  ReviewInput,
   Upload,
   UploadCreated,
 } from "@/lib/api-types";
@@ -147,6 +151,28 @@ export const api = {
 
   getEmployee(employeeId: string): Promise<Employee> {
     return request(`/api/employees/${enc(employeeId)}`);
+  },
+
+  /** The signed-in user's roles and allowed review changes (PRO-40). */
+  getMe(): Promise<Me> {
+    return request("/api/me");
+  },
+
+  /**
+   * Record a review decision (FR-024). Sent once, never retried: a retry after a lost
+   * response would be refused as stale (409) or could repeat the decision.
+   */
+  reviewEmployee(employeeId: string, body: ReviewInput): Promise<Employee> {
+    return request(`/api/employees/${enc(employeeId)}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  },
+
+  /** Every review decision on a case, oldest first, from the audit log (FR-044). */
+  async listReviews(employeeId: string): Promise<ReviewEntry[]> {
+    return (await request<ReviewHistory>(`/api/employees/${enc(employeeId)}/reviews`)).items;
   },
 
   /** Approved/blocked counts for the payee list with these filters (FR-026, PRO-54). */

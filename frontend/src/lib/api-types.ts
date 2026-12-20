@@ -107,6 +107,37 @@ export interface Employee {
   reviewed_at: string | null;
 }
 
+export type Role = "auditor" | "approver" | "admin";
+
+/** GET /api/me (PRO-40): who is signed in and which review changes they may make. */
+export interface Me {
+  id: string;
+  roles: Role[];
+  /** For each current status, the statuses this user may move a case to. Missing = none. */
+  review_actions: Partial<Record<ReviewStatus, ReviewStatus[]>>;
+}
+
+/** PATCH /api/employees/{id}/review body (FR-024). */
+export interface ReviewInput {
+  status: ReviewStatus;
+  /** The status the reviewer saw; the backend refuses with 409 if it has changed. */
+  expected_status: ReviewStatus;
+  note: string;
+}
+
+/** One review decision from the audit log, oldest first. */
+export interface ReviewEntry {
+  from_status: ReviewStatus | null;
+  to_status: ReviewStatus | null;
+  note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+}
+
+export interface ReviewHistory {
+  items: ReviewEntry[];
+}
+
 export interface Bank {
   code: string;
   name: string;

@@ -1,8 +1,9 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 
+import { ReviewPanel } from "@/components/cases/review-panel";
 import { ClassificationBadge, ReviewBadge, SeverityBadge } from "@/components/data/badges";
 import { ErrorState, LoadingState } from "@/components/data/states";
 import type { Employee } from "@/lib/api-types";
@@ -13,10 +14,26 @@ import { useApi } from "@/lib/use-api";
 export function CaseView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data, error, loading, reload } = useApi(`employee:${id}`, () => api.getEmployee(id));
+  // The record returned by a review, shown until the case is fetched again.
+  const [saved, setSaved] = useState<Employee | null>(null);
 
   if (loading) return <LoadingState label="Loading case…" />;
   if (error) return <ErrorState error={error} onRetry={reload} notFound="This case does not exist, or you cannot see it." />;
-  return data ? <CaseDetail employee={data} /> : null;
+  const e = saved?.id === id ? saved : data;
+  if (!e) return null;
+  return (
+    <div className="space-y-6">
+      <CaseDetail employee={e} />
+      <ReviewPanel
+        employee={e}
+        onSaved={setSaved}
+        onReload={() => {
+          setSaved(null);
+          reload();
+        }}
+      />
+    </div>
+  );
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -28,7 +45,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Read-only case view. Review actions arrive in PRO-40. Accounts are always masked (NFR-003). */
+/** The case record and why it was flagged; ReviewPanel holds the decision. Accounts are always masked (NFR-003). */
 export function CaseDetail({ employee: e }: { employee: Employee }) {
   return (
     <div className="space-y-6">
@@ -105,11 +122,6 @@ export function CaseDetail({ employee: e }: { employee: Employee }) {
               </li>
             ))}
           </ul>
-        )}
-        {e.review_note && (
-          <p className="text-sm text-app-muted">
-            Review note: <span className="text-white">{e.review_note}</span>
-          </p>
         )}
       </section>
     </div>

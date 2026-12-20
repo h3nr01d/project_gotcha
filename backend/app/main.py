@@ -15,7 +15,7 @@ from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api import analysis, banks, employees, exports, uploads
+from app.api import analysis, banks, employees, exports, me, uploads
 from app.api.errors import error_response
 from app.config import get_settings
 from app.deps import limiter
@@ -97,7 +97,7 @@ async def upload_size_guard(request: Request, call_next):
     return await call_next(request)
 
 
-for module in (uploads, analysis, employees, exports, banks):
+for module in (uploads, analysis, employees, exports, banks, me):
     app.include_router(module.router)
 
 

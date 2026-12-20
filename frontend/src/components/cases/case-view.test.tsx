@@ -1,23 +1,36 @@
 // @vitest-environment jsdom
 import { Suspense } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { employee } from "@/test/fixtures";
 
 const getEmployee = vi.fn();
+const getMe = vi.fn();
+const listReviews = vi.fn();
+const reviewEmployee = vi.fn();
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
-  api: { getEmployee: (...a: unknown[]) => getEmployee(...a) },
+  api: {
+    getEmployee: (...a: unknown[]) => getEmployee(...a),
+    getMe: (...a: unknown[]) => getMe(...a),
+    listReviews: (...a: unknown[]) => listReviews(...a),
+    reviewEmployee: (...a: unknown[]) => reviewEmployee(...a),
+  },
 }));
 
 import { ApiError } from "@/lib/api";
 
 import { CaseDetail, CaseView } from "./case-view";
 
+beforeEach(() => {
+  getMe.mockResolvedValue({ id: "a-1", roles: ["auditor"], review_actions: { OPEN: ["CLEARED", "CONFIRMED_GHOST", "ESCALATED"] } });
+  listReviews.mockResolvedValue([]);
+});
+
 afterEach(() => {
   cleanup();
-  getEmployee.mockReset();
+  for (const m of [getEmployee, getMe, listReviews, reviewEmployee]) m.mockReset();
 });
 
 describe("CaseDetail", () => {
@@ -93,5 +106,35 @@ describe("CaseView", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/reference err-1/);
     screen.getByRole("button", { name: "Try again" }).click();
     expect(await screen.findByRole("heading", { level: 1, name: "EMP-A" })).toBeTruthy();
+  });
+
+  it("shows the saved decision on the page after a review (FR-024)", async () => {
+    getEmployee.mockResolvedValue(employee());
+    reviewEmployee.mockResolvedValue(
+      employee({ review_status: "CLEARED", review_note: "Matched HR file", reviewed_by: "a-1", reviewed_at: "2026-12-20T10:00:00Z" }),
+    );
+    await renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+    fireEvent.change(screen.getByLabelText("Note (required)"), { target: { value: "Matched HR file" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save: Cleared" })));
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Cleared")).toBeTruthy();
+    expect(screen.getByText("Matched HR file")).toBeTruthy();
+    expect(screen.getByText("You")).toBeTruthy();
+    expect(listReviews).toHaveBeenCalledTimes(2); // history fetched again after the save
+  });
+
+  it("fetches the case again when the reviewer reloads after a 409", async () => {
+    getEmployee
+      .mockResolvedValueOnce(employee())
+      .mockResolvedValue(employee({ review_status: "ESCALATED", reviewed_by: "x-2", reviewed_at: "2026-12-20T09:00:00Z" }));
+    reviewEmployee.mockRejectedValue(new ApiError(409, "The case changed", "e-1"));
+    await renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+    fireEvent.change(screen.getByLabelText("Note (required)"), { target: { value: "Checked" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save: Cleared" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Reload case" })));
+    expect(await screen.findByText("This case is waiting for an approver.")).toBeTruthy();
+    expect(getEmployee).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (PRO-40 case review UI and /api/me)
 **Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
 **Last updated:** 2026-12-20 by Claude (PRO-36 upload form)
 **Last updated:** 2026-12-20 by Claude (PRO-36 uploads list pay period)
@@ -112,7 +113,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44, QA-052, PR open)
 
 ### P5 Reviews and network graph (PRO-9)
-- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles wait on Q-026)
 - [ ] Graph endpoint + React Flow on real data
 
 ### P6 Payouts (PRO-10)

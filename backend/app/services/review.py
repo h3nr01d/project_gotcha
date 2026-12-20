@@ -17,7 +17,7 @@ masked before they are stored (NFR-003).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, FrozenSet, Optional, Tuple
+from typing import Dict, FrozenSet, List, Optional, Tuple
 
 from app.domain.masking import mask_accounts_in_text
 
@@ -58,6 +58,18 @@ def check(current: str, target: str, roles: FrozenSet[str]) -> Optional[Refusal]
         who = " or ".join(sorted(allowed))
         return Refusal(403, f"Only an {who} can change a case from {current} to {target}")
     return None
+
+
+def actions_for(roles: FrozenSet[str]) -> Dict[str, List[str]]:
+    """For each current status, the statuses these roles may move a case to (PRO-40).
+
+    The UI shows only these buttons; `check` still decides on every request.
+    """
+    actions: Dict[str, List[str]] = {}
+    for (current, target), allowed in TRANSITIONS.items():
+        if roles & allowed:
+            actions.setdefault(current, []).append(target)
+    return {current: sorted(targets) for current, targets in sorted(actions.items())}
 
 
 def clean_note(note: str) -> str:
