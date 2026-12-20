@@ -27,6 +27,9 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 - `scripts/make_sample.py`: deterministic synthetic payroll generator with a ground-truth labels file, seeded fraud, noisy ghosts and legitimate lookalikes; committed 100-row sample in `sample_data/`; 26 tests in `backend/tests/test_make_sample.py` (DATA-005, DEC-013, DEC-022, PRO-25).
 
 ### Changed
+- Recorded founder answers for Q-001–Q-020 (Q-012 remains open), added DEC-023–DEC-027, aligned MVP scope and requirements, planning, architecture, data/API contracts, gap/risk, and test documentation, and regenerated `resource/BRD.pdf` (PRO-52).
+- Restored DEC-003, DEC-004, DEC-010, DEC-011 and DEC-014 as superseded and recorded the founders' answers as new DEC-028 to DEC-031; kept the bank list endpoint in the MVP (FR-035); made `pay_period` required in every upload object (DEC-026); answered Q-021 as invite-only sign-in (DEC-032); NFR-014 now covers frontend tests (PRO-52).
+- Review follow-ups on #16: FR-020 now says per-department in the CSV; FR-043 is In Progress in the BRD; `architecture.md` and `data_model.md` cite DEC-030 for full account numbers; `detection_rules.md` examples say departments (FR-020, FR-043, DEC-030).
 - `BRD.pdf` now lives at `resource/BRD.pdf`; `scripts/build_brd_pdf.py` writes it there.
 - Published the PRO-31 API request/response contract and its open points.
 - Set backend Ruff target to Python 3.12 per DEC-021 and updated the stale CI comment (PRO-51).
