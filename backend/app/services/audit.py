@@ -41,6 +41,28 @@ def _masked(value: Any) -> Any:
     return value
 
 
+def build(
+    *,
+    action: str,
+    target_type: str,
+    target_id: Optional[str] = None,
+    actor_id: Optional[str] = None,
+    before: Optional[Dict[str, Any]] = None,
+    after: Optional[Dict[str, Any]] = None,
+) -> AuditEntry:
+    """A checked, masked audit entry, for a store that writes it in the same transaction as the change."""
+    if action not in ACTIONS:
+        raise ValueError(f"unknown audit action {action!r}")
+    return AuditEntry(
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        actor_id=actor_id,
+        before=_masked(before) if before is not None else None,
+        after=_masked(after) if after is not None else None,
+    )
+
+
 def record(
     repo: Repository,
     *,
@@ -52,15 +74,8 @@ def record(
     after: Optional[Dict[str, Any]] = None,
 ) -> AuditEntry:
     """Write one audit row. Raises if the write fails: an audited action must not pass silently."""
-    if action not in ACTIONS:
-        raise ValueError(f"unknown audit action {action!r}")
-    entry = AuditEntry(
-        action=action,
-        target_type=target_type,
-        target_id=target_id,
-        actor_id=actor_id,
-        before=_masked(before) if before is not None else None,
-        after=_masked(after) if after is not None else None,
+    entry = build(
+        action=action, target_type=target_type, target_id=target_id, actor_id=actor_id, before=before, after=after
     )
     repo.append_audit(entry)
     logger.info("audit %s %s %s", action, target_type, target_id or "-")

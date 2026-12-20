@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (PRO-38 review endpoint)
 **Last updated:** 2026-12-20 by Claude (PRO-54 payee-list export endpoint)
 **Last updated:** 2026-12-20 by Claude (api_contract.md and data_model.md match PRs #27 and #28)
 **Last updated:** 2026-12-18 by Claude (PRO-27 migration 0003 schema alignment)
@@ -36,7 +37,7 @@
 | P2 | Detection core | PRO-6 | 🟡 Sample generator built (PRO-25); detection module next | |
 | P3 | Ingestion, jobs and API | PRO-7 | ⬜ Not started | |
 | P4 | Frontend core | PRO-8 | ⬜ Not started | |
-| P5 | Reviews and network graph | PRO-9 | ⬜ Not started | |
+| P5 | Reviews and network graph | PRO-9 | 🟡 In progress | |
 | P6 | Payouts | PRO-10 | ⬜ Deferred from MVP (DEC-029) | |
 | P7 | Deployment and CI | PRO-11 | ⬜ Not started | |
 | P8 | Extended data and rules (Proposed) | – | ⬜ Proposed; starts after P7 (DEC-017) | |
@@ -105,7 +106,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44)
 
 ### P5 Reviews and network graph (PRO-9)
-- [ ] Review endpoint + UI + history
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)
 - [ ] Graph endpoint + React Flow on real data
 
 ### P6 Payouts (PRO-10)

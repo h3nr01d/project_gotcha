@@ -2,11 +2,11 @@
 
 **Sources:**
 
-- Current schema: `supabase/migrations/0001_init.sql` (P1), `0002_write_analysis_results.sql` (PRO-30) and `0003_mvp_schema_alignment.sql` (PRO-27).
+- Current schema: `supabase/migrations/0001_init.sql` (P1), `0002_write_analysis_results.sql` (PRO-30), `0003_mvp_schema_alignment.sql` (PRO-27) and `0004_review_employee.sql` (PRO-38).
 - Reference schema: `reference/ghostbuster/HANDOFF.md` (SQL block).
 - Reference input: `reference/ghostbuster/backend/app/utils/csv_parser.py` and the sample CSV profile.
 
-The tables below are the schema after migrations 0001 to 0003, which carry the accepted MVP decisions. Future work is marked **Proposed**.
+The tables below are the schema after migrations 0001 to 0004, which carry the accepted MVP decisions. Future work is marked **Proposed**.
 
 ## 1. Entity relationships
 
@@ -66,7 +66,7 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | red_flags | jsonb | array of flags (format in `detection_rules.md` §3) |
 | rules | text[] | triggered rule codes |
 | review_status | text | `OPEN` (default), `CONFIRMED_GHOST`, `CLEARED`, `ESCALATED` |
-| review_note, reviewed_by, reviewed_at | | set by FR-024 |
+| review_note, reviewed_by, reviewed_at | | set by FR-024 through `review_employee()`; the note is required and stored with account numbers masked |
 
 Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id, review_status), and a GIN index on `rules` for the rule filter (0003).
 
@@ -122,6 +122,10 @@ id identity, actor_id (null = system or webhook), action, target_type, target_id
 ### Function: claim_upload(upload_id, lease_seconds, max_attempts)
 
 Atomically sets the upload to `processing`, increments attempts and sets the lease. It succeeds only if the upload is queued, or processing with an expired lease, and attempts are below the maximum. Execute rights: service role only.
+
+### Function: review_employee(employee_id, expected, status, note, reviewer, reviewed_at, audit_before, audit_after) (0004)
+
+Sets the review fields only if `review_status` is still `expected`, and inserts the `employee.reviewed` audit row in the same transaction. Returns false, writing nothing, when the status has changed, so two reviewers cannot overwrite each other. The backend checks who may make the change (FR-024, DEC-027). Execute rights: service role only.
 
 ### Function: write_analysis_results(upload_id, rows) (0002)
 

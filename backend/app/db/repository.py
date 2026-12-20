@@ -127,6 +127,7 @@ class AuditEntry:
     actor_id: Optional[str] = None  # None = system
     before: Optional[Dict[str, Any]] = None
     after: Optional[Dict[str, Any]] = None
+    created_at: Optional[datetime] = field(default=None, compare=False)  # set by the store
 
 
 # --- Interface ---------------------------------------------------------------------------------
@@ -185,6 +186,24 @@ class Repository(Protocol):
         """Every bank in the bank table, active or not (the parser warns on inactive ones)."""
 
     def append_audit(self, entry: AuditEntry) -> None: ...
+
+    def review_employee(
+        self,
+        employee_id: str,
+        expected: str,
+        status: str,
+        note: str,
+        reviewer_id: str,
+        reviewed_at: datetime,
+        audit: AuditEntry,
+    ) -> bool:
+        """Apply a review only if review_status is still `expected`, together with its audit row.
+
+        Returns False (and writes nothing) when the status changed in the meantime (FR-024).
+        """
+
+    def list_audit(self, target_type: str, target_id: str, action: str) -> List[AuditEntry]:
+        """Audit rows for one target and action, oldest first."""
 
 
 # --- In-memory implementation -------------------------------------------------------------------
@@ -349,7 +368,33 @@ class InMemoryRepository:
 
     def append_audit(self, entry: AuditEntry) -> None:
         with self._lock:
-            self._state.audit.append(copy.deepcopy(entry))
+            self._append_audit_locked(entry)
+
+    def _append_audit_locked(self, entry: AuditEntry) -> None:
+        self._state.audit.append(replace(copy.deepcopy(entry), created_at=entry.created_at or self._clock()))
+
+    def review_employee(self, employee_id, expected, status, note, reviewer_id, reviewed_at, audit) -> bool:
+        with self._lock:
+            for rows in self._state.employees.values():
+                for i, e in enumerate(rows):
+                    if e.id != employee_id:
+                        continue
+                    if e.review_status != expected:
+                        return False
+                    rows[i] = replace(
+                        e, review_status=status, review_note=note, reviewed_by=reviewer_id, reviewed_at=reviewed_at
+                    )
+                    self._append_audit_locked(audit)
+                    return True
+        return False
+
+    def list_audit(self, target_type: str, target_id: str, action: str) -> List[AuditEntry]:
+        with self._lock:
+            return [
+                copy.deepcopy(a)
+                for a in self._state.audit
+                if (a.target_type, a.target_id, a.action) == (target_type, target_id, action)
+            ]
 
     @property
     def audit_log(self) -> List[AuditEntry]:

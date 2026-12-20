@@ -7,11 +7,11 @@ creator, source columns) never leak, and `bank_account` is always masked (NFR-00
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel
 
-from app.db.repository import StoredEmployee, Summary, Upload
+from app.db.repository import AuditEntry, StoredEmployee, Summary, Upload
 from app.domain.masking import mask_account, mask_accounts_in_text
 from app.domain.parsing import Bank, ParseIssue, describe
 
@@ -178,3 +178,41 @@ class BankOut(BaseModel):
 
 class BankList(BaseModel):
     items: List[BankOut]
+
+
+ReviewStatus = Literal["OPEN", "CLEARED", "CONFIRMED_GHOST", "ESCALATED"]
+
+
+class ReviewIn(BaseModel):
+    """PATCH body (FR-024). `expected_status` is the status the reviewer saw, so a stale
+    screen cannot overwrite someone else's decision (409)."""
+
+    status: ReviewStatus
+    expected_status: ReviewStatus
+    note: str
+
+
+class ReviewEntryOut(BaseModel):
+    """One review decision, read back from the append-only audit log."""
+
+    from_status: Optional[str] = None
+    to_status: Optional[str] = None
+    note: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+
+    @classmethod
+    def of(cls, a: AuditEntry) -> ReviewEntryOut:
+        before, after = a.before or {}, a.after or {}
+        note = after.get("review_note")
+        return cls(
+            from_status=before.get("review_status"),
+            to_status=after.get("review_status"),
+            note=mask_accounts_in_text(note) if isinstance(note, str) else None,
+            reviewed_by=a.actor_id,
+            reviewed_at=after.get("reviewed_at") or a.created_at,
+        )
+
+
+class ReviewHistory(BaseModel):
+    items: List[ReviewEntryOut]
