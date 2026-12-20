@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
 import { DepartmentChart } from "@/components/results/department-chart";
+import { PayeeExport } from "@/components/results/payee-export";
 import { RuleChart } from "@/components/results/rule-chart";
 import { SummaryCards } from "@/components/results/summary-cards";
 import { ApiError, api } from "@/lib/api";
@@ -66,6 +67,7 @@ export function ResultsView({ params }: { params: Promise<{ uploadId: string }> 
               <DepartmentChart data={departmentChartData(data)} />
             </div>
           )}
+          {data.total_employees > 0 && <PayeeExport uploadId={uploadId} />}
         </>
       )}
     </div>

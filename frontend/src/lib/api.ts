@@ -8,6 +8,8 @@ import type {
   FieldError,
   Page,
   PageParams,
+  PayeeFilters,
+  PayeeListSummary,
   Upload,
   UploadCreated,
 } from "@/lib/api-types";
@@ -109,6 +111,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const enc = encodeURIComponent;
 
+/** The server's attachment filename, reduced to safe characters; a fallback if absent. */
+export function attachmentName(disposition: string | null, uploadId: string): string {
+  const raw = /filename="?([^";]+)"?/i.exec(disposition ?? "")?.[1] ?? "";
+  const safe = raw.replace(/[^\w.-]/g, "_").replace(/^\.+/, "");
+  return safe.toLowerCase().endsWith(".csv") ? safe : `payee-list-${uploadId.slice(0, 8).replace(/[^\w-]/g, "")}.csv`;
+}
+
 export const api = {
   /** POST /api/uploads (auditor). `payPeriod` is `YYYY-MM-01` (DEC-026). Never retried. */
   createUpload(file: File, payPeriod: string): Promise<UploadCreated> {
@@ -138,6 +147,21 @@ export const api = {
 
   getEmployee(employeeId: string): Promise<Employee> {
     return request(`/api/employees/${enc(employeeId)}`);
+  },
+
+  /** Approved/blocked counts for the payee list with these filters (FR-026, PRO-54). */
+  getPayeeSummary(uploadId: string, filters: PayeeFilters = {}): Promise<PayeeListSummary> {
+    return request(withQuery(`/api/uploads/${enc(uploadId)}/payee-list`, filters));
+  },
+
+  /**
+   * The payee-list CSV as a file. Sent once, never retried: each download writes an
+   * audit row (FR-044). Accounts in it are masked by the backend (DEC-030).
+   */
+  async downloadPayeeList(uploadId: string, filters: PayeeFilters = {}): Promise<{ blob: Blob; filename: string }> {
+    const res = await backendFetch(withQuery(`/api/uploads/${enc(uploadId)}/payee-list.csv`, filters), {});
+    if (!res.ok) throw await toApiError(res);
+    return { blob: await res.blob(), filename: attachmentName(res.headers.get("Content-Disposition"), uploadId) };
   },
 
   async listBanks(): Promise<Bank[]> {

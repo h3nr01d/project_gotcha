@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { ClassificationBadge, ReviewBadge } from "@/components/data/badges";
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
+import { PayeeExportButton } from "@/components/results/payee-export";
 import { DEFAULT_EMPLOYEE_PAGE, api } from "@/lib/api";
 import { CLASSIFICATIONS, REVIEW_STATUSES, displayAccount, formatNaira, ruleInfo } from "@/lib/fraud";
 import { type CasesQuery, casesQueryString, pageCount, parseCasesQuery, toEmployeeFilters } from "@/lib/results";
@@ -40,9 +41,15 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-white">Cases</h1>
-        <Link href={`/results/${encodeURIComponent(uploadId)}`} className="text-sm text-app-accent hover:underline">
-          Back to results
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link href={`/results/${encodeURIComponent(uploadId)}`} className="text-sm text-app-accent hover:underline">
+            Back to results
+          </Link>
+          <PayeeExportButton
+            uploadId={uploadId}
+            filters={{ classification: query.classification, rule: query.rule, review_status: query.review_status }}
+          />
+        </div>
       </header>
 
       <form role="search" aria-label="Filter cases" className="flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()}>

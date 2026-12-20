@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const backendFetch = vi.fn();
 vi.mock("@/lib/backend", () => ({ backendFetch: (...a: unknown[]) => backendFetch(...a) }));
 
-import { ApiError, MAX_EMPLOYEE_PAGE, api, errorMessage } from "./api";
+import { ApiError, MAX_EMPLOYEE_PAGE, api, attachmentName, errorMessage } from "./api";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -138,4 +138,50 @@ describe("api client", () => {
     await expect(api.getUpload("a")).rejects.toMatchObject({ status: 403 });
     expect(backendFetch).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("payee list (FR-026, PRO-54)", () => {
+  beforeEach(() => backendFetch.mockReset());
+
+  it("asks for counts with the same filters as the case list", async () => {
+    backendFetch.mockResolvedValue(json({ upload_id: "u1", total: 0, approved: 0, blocked: 0, reasons: [] }));
+    await api.getPayeeSummary("u1", { classification: "HIGH_RISK", rule: undefined, flagged: true });
+    expect(backendFetch).toHaveBeenCalledWith("/api/uploads/u1/payee-list?classification=HIGH_RISK&flagged=true", {});
+  });
+
+  it("downloads the CSV with the server's filename", async () => {
+    backendFetch.mockResolvedValue(
+      new Response("\ufeffrow_number\r\n", {
+        status: 200,
+        headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="payee-list-2026-11-abcd1234.csv"' },
+      }),
+    );
+    const { blob, filename } = await api.downloadPayeeList("u1", { review_status: "OPEN" });
+    expect(backendFetch.mock.calls[0][0]).toBe("/api/uploads/u1/payee-list.csv?review_status=OPEN");
+    expect(filename).toBe("payee-list-2026-11-abcd1234.csv");
+    expect(await blob.text()).toContain("row_number");
+  });
+
+  it("never retries a download, since each one is audited", async () => {
+    backendFetch.mockResolvedValue(new Response("", { status: 503 }));
+    await expect(api.downloadPayeeList("u1")).rejects.toMatchObject({ status: 503 });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("raises the envelope's message when the list is not ready", async () => {
+    backendFetch.mockResolvedValue(
+      json({ detail: "Payee list is not available: upload is processing", status_code: 409, error_id: "e1" }, 409),
+    );
+    const err = await api.downloadPayeeList("u1").catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(errorMessage(err)).toBe("Payee list is not available: upload is processing (reference e1)");
+  });
+
+  it.each([
+    ['attachment; filename="payee-list-2026-11-abcd1234.csv"', "payee-list-2026-11-abcd1234.csv"],
+    ["attachment; filename=plain.csv", "plain.csv"],
+    ['attachment; filename="../../etc/passwd.csv"', "_.._etc_passwd.csv"],
+    ['attachment; filename="report.exe"', "payee-list-u-1.csv"],
+    [null, "payee-list-u-1.csv"],
+  ])("attachmentName(%j) = %j", (header, want) => expect(attachmentName(header, "u-1")).toBe(want));
 });

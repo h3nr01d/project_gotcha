@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
 **Last updated:** 2026-12-20 by Claude (PRO-36 upload form)
 **Last updated:** 2026-12-20 by Claude (PRO-36 uploads list pay period)
 **Last updated:** 2026-12-20 by Claude (PRO-37 frontend on the #16 contract)
@@ -96,7 +97,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
 - [ ] Upload (correct template), uploads list, results, cases, case detail (results, cases list, case detail: PRO-37, QA-035, QA-048 on the #16 contract; PR open. Upload form and uploads list: PRO-36, QA-037, QA-049, QA-050, PR open)
-- [ ] Masked CSV export; lint + build pass (export waits on the export endpoint, PRO-31)
+- [ ] Masked CSV export; lint + build pass (now the payee-list export: UI PRO-44, QA-052, PR open; endpoint PRO-54) (export waits on the export endpoint, PRO-31)
 
 ### P5 Reviews and network graph (PRO-9)
 - [ ] Review endpoint + UI + history

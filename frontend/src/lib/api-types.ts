@@ -124,6 +124,20 @@ export interface EmployeeFilters {
   sort_order?: "asc" | "desc";
 }
 
+/** Filters the payee-list export shares with the employee list (FR-026). */
+export type PayeeFilters = Pick<EmployeeFilters, "classification" | "rule" | "review_status" | "flagged">;
+
+export type PayeeStatus = "APPROVED" | "BLOCKED";
+
+/** `GET /api/uploads/{id}/payee-list`: what the CSV would contain (PRO-54). */
+export interface PayeeListSummary {
+  upload_id: string;
+  total: number;
+  approved: number;
+  blocked: number;
+  reasons: { payee_status: PayeeStatus; reason: string; count: number }[];
+}
+
 export interface PageParams {
   limit?: number;
   offset?: number;

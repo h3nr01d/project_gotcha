@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- Payee-list export in the UI: a Payee list panel on Results (approved/blocked counts, reasons, unreviewed note, CSV download) and "Export these cases" on Cases with the current filters; downloads are sent once and never retried (PRO-44, FR-026, FR-044, NFR-003, QA-052).
 - Upload page: payroll CSV and pay month form, browser checks for type and size, header-only template download, warnings and rejection problems shown by row and column (PRO-36, FR-001, FR-002, FR-003, DEC-026, QA-050).
 - `DEPLOY.md`: step-by-step free-tier deployment on Supabase, Render (Docker) and Vercel; first-admin, grant and revoke SQL that writes `audit_log` rows; mock mode stays on; free-tier caveats; post-deploy checklist and troubleshooting. README gains prerequisites and frontend local setup. Drift tests in `test_deploy_files.py` (PRO-47, NFR-015, FR-043, BR-010).
 - `backend/app/domain/masking.py`: `mask_account` (`******1234`; tail shown only for 8+ digits; empty, whitespace, separators, ints, idempotent; unknown types fully masked) and `mask_accounts_in_text` (8+ digit runs, UUIDs kept). Test helper `tests/privacy.py` (`find_unmasked_accounts`, `assert_no_unmasked_accounts`) scans strings, bytes, CSV, dicts, lists and Pydantic models for 10+ digit numbers and optional names, reporting masked forms only (PRO-24, NFR-003, DEC-011).
