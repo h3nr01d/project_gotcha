@@ -21,6 +21,7 @@ ACTIONS = frozenset(
     {
         "upload.created",
         "employee.reviewed",
+        "payee_list.exported",
         "payout.previewed",
         "payout.executed",
         "payout.status_changed",

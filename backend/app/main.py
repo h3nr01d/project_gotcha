@@ -15,7 +15,7 @@ from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api import analysis, banks, employees, uploads
+from app.api import analysis, banks, employees, exports, uploads
 from app.api.errors import error_response
 from app.config import get_settings
 from app.deps import limiter
@@ -58,6 +58,7 @@ app.add_middleware(
     allow_credentials=False,  # bearer tokens, not cookies
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],  # the payee-list download's filename (PRO-54)
 )
 
 
@@ -96,7 +97,7 @@ async def upload_size_guard(request: Request, call_next):
     return await call_next(request)
 
 
-for module in (uploads, analysis, employees, banks):
+for module in (uploads, analysis, employees, exports, banks):
     app.include_router(module.router)
 
 

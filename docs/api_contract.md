@@ -282,6 +282,50 @@ Response example:
 }
 ```
 
+## Payee list (FR-026)
+
+The MVP's output (DEC-029): an approved/blocked list the client's own payroll system pays from. A record is `APPROVED` when it is `VERIFIED`, or when a reviewer marked it `CLEARED`. Every other record is `BLOCKED`, with a fixed reason. Review decisions win over the detection result, and unexpected values fail closed (`BLOCKED`).
+
+| Review status | Classification | Status | Reason |
+|---|---|---|---|
+| `CLEARED` | any | APPROVED | Cleared by a reviewer |
+| `CONFIRMED_GHOST` | any | BLOCKED | Confirmed ghost worker by a reviewer |
+| `ESCALATED` | any | BLOCKED | Escalated; awaiting an approver |
+| `OPEN` | `VERIFIED` | APPROVED | Verified; no rule reached the review threshold |
+| `OPEN` | `REVIEW_REQUIRED` | BLOCKED | Flagged for review; not yet reviewed |
+| `OPEN` | `HIGH_RISK` | BLOCKED | High risk; not yet reviewed |
+| `OPEN` | none | BLOCKED | Not analysed |
+
+Both endpoints take the employee list's filters (`classification`, `rule`, `review_status`, `flagged`), so the export matches the list on screen. Both are open to `auditor`, `approver` or `admin`, and return `404` for an unknown upload and `409` until its analysis is complete.
+
+### CSV
+
+`GET /api/uploads/{upload_id}/payee-list.csv` — bearer token. Response: `200 OK`, `text/csv; charset=utf-8`, with `Content-Disposition: attachment; filename="payee-list-YYYY-MM-<first 8 of upload id>.csv"` (exposed to the browser through CORS) and `Cache-Control: no-store`.
+
+- The body starts with a UTF-8 BOM so spreadsheets read names correctly. Rows are in `row_number` order, and lines end in CRLF.
+- Columns: `row_number`, `employee_ref`, `name`, `department`, `salary`, `bank_name`, `bank_code`, `bank_account`, `payee_status`, `reason`, `classification`, `fraud_score`, `rules` (`;`-separated codes) and `review_status`.
+- `bank_account` is always masked, `******1234` (NFR-003); full numbers never leave the backend (DEC-030). Payroll staff match rows on `employee_ref`.
+- A cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so a spreadsheet shows it as text instead of running it.
+- The file is streamed 500 rows at a time. Each download writes a `payee_list.exported` audit row with the filters and row count, no personal data (FR-044).
+
+### Counts
+
+`GET /api/uploads/{upload_id}/payee-list` — bearer token. Response: `200 OK`, the counts the CSV would contain, for the export screen (PRO-44):
+
+```json
+{
+  "upload_id": "11111111-1111-4111-8111-111111111111",
+  "total": 100,
+  "approved": 88,
+  "blocked": 12,
+  "reasons": [
+    { "payee_status": "APPROVED", "reason": "Verified; no rule reached the review threshold", "count": 88 },
+    { "payee_status": "BLOCKED", "reason": "Flagged for review; not yet reviewed", "count": 8 },
+    { "payee_status": "BLOCKED", "reason": "High risk; not yet reviewed", "count": 4 }
+  ]
+}
+```
+
 ## Banks
 
 `GET /api/banks` — bearer token; `auditor`, `approver` or `admin`. No request body or filters. Response: `200 OK`, `{code, name}` for each active bank, sorted by name. This is reference data, not a payout feature, and stays in the MVP (FR-035). The source is the `banks` table seeded from a current CBN/NIBSS list (DEC-026).
@@ -317,7 +361,7 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 - `401`: missing or invalid bearer token
 - `403`: the user's role may not do this
 - `404`: unknown ID
-- `409`: the analysis is not ready
+- `409`: the analysis (and so the payee list) is not ready
 - `413`: the file is too large
 - `422`: request validation, including a bad `pay_period`
 - `429`: rate limited, with `Retry-After`
@@ -329,5 +373,5 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 - Q-025: the `banks` columns (`code`, `name`, `active`, `aliases`) are an `[ASSUMPTION]`. The table must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md).
 - Not yet built; their shapes are added here when they are:
   - the review endpoint `PATCH /api/employees/{id}/review` (PRO-38, FR-024);
-  - the network graph (PRO-39, FR-025);
-  - the payee-list export `GET /api/uploads/{upload_id}/payee-list.csv` (PRO-54, FR-026).
+  - the network graph (PRO-39, FR-025).
+- Until PRO-38 lands, no record can be `CLEARED`, so every flagged record is `BLOCKED`.
