@@ -90,3 +90,8 @@ export function displayAccount(value: string | null | undefined): string {
   const digits = value.replace(/\D/g, "");
   return digits.length >= 4 ? `******${digits.slice(-4)}` : "******";
 }
+
+/** Masks any run of 8+ digits in free text (red-flag evidence), keeping the last four. */
+export function maskAccountsInText(text: string): string {
+  return text.replace(/\d{8,}/g, (digits) => `******${digits.slice(-4)}`);
+}

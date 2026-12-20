@@ -1,11 +1,16 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (PRO-36 upload form)
+**Last updated:** 2026-12-20 by Claude (PRO-36 uploads list pay period)
+**Last updated:** 2026-12-20 by Claude (PRO-37 frontend on the #16 contract)
 **Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
 **Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (CI runs frontend tests)
+**Last updated:** 2026-12-06 by Claude (PRO-37 results and cases)
+**Last updated:** 2026-12-06 by Claude (PRO-36 uploads list)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
@@ -90,8 +95,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P4 Frontend core (PRO-8)
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
-- [ ] Upload (correct template), uploads list, results, cases, case detail
-- [ ] Masked CSV export; lint + build pass
+- [ ] Upload (correct template), uploads list, results, cases, case detail (results, cases list, case detail: PRO-37, QA-035, QA-048 on the #16 contract; PR open. Upload form and uploads list: PRO-36, QA-037, QA-049, QA-050, PR open)
+- [ ] Masked CSV export; lint + build pass (export waits on the export endpoint, PRO-31)
 
 ### P5 Reviews and network graph (PRO-9)
 - [ ] Review endpoint + UI + history
