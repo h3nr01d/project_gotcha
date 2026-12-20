@@ -2,11 +2,11 @@
 
 **Sources:**
 
-- Current schema: `supabase/migrations/0001_init.sql` (P1, Existing in rebuild).
+- Current schema: `supabase/migrations/0001_init.sql` (P1), `0002_write_analysis_results.sql` (PRO-30), `0003_mvp_schema_alignment.sql` (PRO-27) and `0004_review_employee.sql` (PRO-38).
 - Reference schema: `reference/ghostbuster/HANDOFF.md` (SQL block).
 - Reference input: `reference/ghostbuster/backend/app/utils/csv_parser.py` and the sample CSV profile.
 
-Accepted MVP decisions are reflected as the target model below; the current migration may need updates during implementation. Future work is marked **Proposed**.
+The tables below are the schema after migrations 0001 to 0004, which carry the accepted MVP decisions. Future work is marked **Proposed**.
 
 ## 1. Entity relationships
 
@@ -21,9 +21,10 @@ erDiagram
     EMPLOYEES ||--o| PAYOUTS : receives
     PAYOUT_PREVIEWS ||--o{ PAYOUTS : authorises
     AUTH_USERS ||--o{ AUDIT_LOG : acts
+    BANKS |o..o{ EMPLOYEES : "resolves bank_code (no FK)"
 ```
 
-## 2. Tables (current schema and accepted MVP target)
+## 2. Tables (current schema)
 
 ### uploads: one payroll file, also the analysis job
 
@@ -31,13 +32,14 @@ erDiagram
 |---|---|---|
 | id | uuid PK | |
 | filename | text | not null |
-| pay_period | date | first day of the monthly pay period (DEC-026) |
+| pay_period | date | not null; first day of the monthly pay period, checked (DEC-026). 0003 backfilled older rows from `created_at` |
 | total_rows | int | ≥ 0 |
 | status | text | `queued`, `processing`, `completed`, `failed` |
 | error | text | generic message only, never row data |
 | attempts | int | ≥ 0; compared with JOB_MAX_ATTEMPTS |
 | lease_expires_at | timestamptz | set by `claim_upload()` |
 | created_by | uuid → auth.users | |
+| source_columns | text[] | canonical CSV columns present in the file, so a re-run skips the same rules; default `{}` (0003) |
 | created_at, completed_at | timestamptz | |
 
 Reference difference: no attempts or lease; status default `processing`; no creator.
@@ -51,22 +53,22 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | row_number | int | 1-based CSV row; unique per upload; used in error reports |
 | employee_ref | text | CSV `id` column; unique per upload when present (reference discarded it) |
 | name | text | not null |
-| department | text | not null (DEC-026) |
+| department | text | not null (DEC-026); renamed from `ministry` in 0003 |
 | salary | numeric(14,2) | ≥ 0; gross monthly naira (DEC-026) |
 | bank_account | text | full NUBAN; backend processing only (DEC-030) |
-| bank_name | text | as supplied |
-| bank_code | text | not null; resolved from bank table (FR-003) |
+| bank_name | text | nullable; as supplied, or the bank list's name when the code resolves |
+| bank_code | text | nullable since 0003; resolved through `banks` (FR-003). An unknown bank is a warning, not a rejection, so it can be null |
 | biometric_id | text | nullable |
 | attendance_rate | numeric(5,2) | nullable (no 95.0 default: DEC-019) |
 | employment_date | date | optional; DR-018 runs only when present |
-| fraud_score | numeric(5,2) | 0–100 |
-| classification | text | `VERIFIED`, `REVIEW_REQUIRED`, `HIGH_RISK` |
+| fraud_score | numeric(5,2) | 0–100; null until the analysis runs |
+| classification | text | `VERIFIED`, `REVIEW_REQUIRED`, `HIGH_RISK`; null until the analysis runs |
 | red_flags | jsonb | array of flags (format in `detection_rules.md` §3) |
 | rules | text[] | triggered rule codes |
 | review_status | text | `OPEN` (default), `CONFIRMED_GHOST`, `CLEARED`, `ESCALATED` |
-| review_note, reviewed_by, reviewed_at | | set by FR-024 |
+| review_note, reviewed_by, reviewed_at | | set by FR-024 through `review_employee()`; the note is required and stored with account numbers masked |
 
-Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id, review_status).
+Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id, review_status), and a GIN index on `rules` for the rule filter (0003).
 
 ### analysis_results: one per upload
 
@@ -74,12 +76,26 @@ Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id,
 |---|---|---|
 | upload_id | uuid unique → uploads | unique makes re-runs safe (fixes QA-020) |
 | total_employees, flagged_count | int | flagged = not VERIFIED |
-| estimated_annual_exposure | jsonb | separate uncapped HIGH_RISK and REVIEW_REQUIRED totals; not loss (DEC-024) |
+| estimated_annual_exposure | jsonb | `{high_risk, review_required}`, both numbers, checked; uncapped annual totals, not loss (DEC-024). Replaced `estimated_loss` in 0003 |
 | classification_counts | jsonb | `{VERIFIED: n, REVIEW_REQUIRED: n, HIGH_RISK: n}` |
 | fraud_breakdown | jsonb | per-rule counts (real JSON object, not a string: QA-017) |
-| department_breakdown | jsonb | per-department totals and flagged counts (DEC-026) |
+| department_breakdown | jsonb | `[{department, total_employees, flagged_count}]` (DEC-026); renamed from `ministry_breakdown` in 0003 |
 | analysis_duration_seconds, processed_at | | |
-| **Proposed P2:** rule_config jsonb, as_of date | | NFR-019, FR-013 |
+| rule_config | jsonb | the configuration the run used (NFR-019, DEC-028) |
+| as_of | date | last day of the pay month; the date the rules measured against (FR-013) |
+| rules_skipped | text[] | rule codes not run because a column was missing; default `{}` |
+
+### banks: reference data for bank resolution (0003)
+
+| Column | Type | Rules |
+|---|---|---|
+| code | text PK | upper case, trimmed, not empty |
+| name | text | not null, not blank |
+| active | boolean | default true; an inactive bank is a warning on upload (FR-003) |
+| aliases | text[] | other spellings payroll files use; default `{}` |
+| created_at, updated_at | timestamptz | `updated_at` kept by the `set_updated_at` trigger |
+
+RLS is on, with no access for `anon` or `authenticated`; the backend reads it with the service role. It must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md). [ASSUMPTION] The columns are not confirmed: Q-025.
 
 ### payout_previews
 
@@ -106,6 +122,14 @@ id identity, actor_id (null = system or webhook), action, target_type, target_id
 ### Function: claim_upload(upload_id, lease_seconds, max_attempts)
 
 Atomically sets the upload to `processing`, increments attempts and sets the lease. It succeeds only if the upload is queued, or processing with an expired lease, and attempts are below the maximum. Execute rights: service role only.
+
+### Function: review_employee(employee_id, expected, status, note, reviewer, reviewed_at, audit_before, audit_after) (0004)
+
+Sets the review fields only if `review_status` is still `expected`, and inserts the `employee.reviewed` audit row in the same transaction. Returns false, writing nothing, when the status has changed, so two reviewers cannot overwrite each other. The backend checks who may make the change (FR-024, DEC-027). Execute rights: service role only.
+
+### Function: write_analysis_results(upload_id, rows) (0002)
+
+Writes only the analysis columns (`fraud_score`, `classification`, `red_flags`, `rules`) for many employees in one call, matched by (upload_id, row_number). The job runner sends chunks of up to 500 rows and never resends names or account numbers to store results. Running it again with the same input leaves the same state, so retries are safe. Execute rights: service role only.
 
 ## 3. Data quality rules
 
