@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (api_contract.md and data_model.md match PRs #27 and #28)
 **Last updated:** 2026-12-18 by Claude (PRO-27 migration 0003 schema alignment)
 **Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
 **Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
