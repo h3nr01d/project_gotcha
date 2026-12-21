@@ -182,6 +182,9 @@ class Repository(Protocol):
 
     def get_employee(self, employee_id: str) -> Optional[StoredEmployee]: ...
 
+    def all_employees(self, upload_id: str) -> List[StoredEmployee]:
+        """Every row of an upload in row order, without names (the network graph, PRO-39)."""
+
     def list_banks(self) -> List[Bank]:
         """Every bank in the bank table, active or not (the parser warns on inactive ones)."""
 
@@ -352,6 +355,11 @@ class InMemoryRepository:
             limit=query.limit,
             offset=query.offset,
         )
+
+    def all_employees(self, upload_id: str) -> List[StoredEmployee]:
+        with self._lock:
+            rows = list(self._state.employees.get(upload_id, []))
+        return [replace(e, row=replace(e.row, name="")) for e in sorted(rows, key=lambda e: e.row.row_number)]
 
     def get_employee(self, employee_id: str) -> Optional[StoredEmployee]:
         with self._lock:

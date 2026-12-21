@@ -330,6 +330,41 @@ The status change and its `employee.reviewed` audit row are written in one datab
 }
 ```
 
+## Network graph (FR-025)
+
+`GET /api/uploads/{upload_id}/network` — bearer token; `auditor`, `approver` or `admin`. Records linked by a shared bank account (same bank and number, as DR-004 groups them) or a shared biometric ID (normalised, placeholders ignored, as DR-002). The graph is bipartite: employee nodes connect to account and biometric nodes. A link needs two or more records.
+
+| Query | Default | Meaning |
+|---|---|---|
+| `include_unflagged` | `false` | `false`: only groups with at least one REVIEW_REQUIRED or HIGH_RISK record, with all their members. `true`: every shared group. [ASSUMPTION] Q-027 |
+| `limit` | `50` | Groups returned, 1 to 200; largest first, ties by first row number. `total_components` counts them all |
+
+```json
+{
+  "upload_id": "11111111-1111-4111-8111-111111111111",
+  "include_unflagged": false,
+  "total_components": 1,
+  "components": [
+    { "id": 1, "employees": 2, "accounts": 1, "biometrics": 0, "flagged": 2, "high_risk": 2, "max_score": 80 }
+  ],
+  "nodes": [
+    { "id": "emp-22222222-2222-4222-8222-222222222222", "kind": "employee", "component": 1, "label": "EMP-0001",
+      "employee_id": "22222222-2222-4222-8222-222222222222", "row_number": 1, "department": "Example Department",
+      "classification": "HIGH_RISK", "fraud_score": 80, "review_status": "OPEN", "rules": ["SHARED_ACCOUNT"],
+      "holders": null, "bank": null },
+    { "id": "acc-1", "kind": "account", "component": 1, "label": "******1234", "holders": 2, "bank": "Example Bank",
+      "employee_id": null, "row_number": null, "department": null, "classification": null, "fraud_score": null,
+      "review_status": null, "rules": [] }
+  ],
+  "edges": [
+    { "id": "emp-22222222-2222-4222-8222-222222222222--acc-1", "source": "emp-22222222-2222-4222-8222-222222222222",
+      "target": "acc-1", "kind": "account", "component": 1 }
+  ]
+}
+```
+
+(The example shows one of the two employee nodes.) Account labels are masked; biometric nodes are labelled "Shared biometric ID" and never carry the value; no names are sent. Link-node ids (`acc-1`, `bio-1`) are positional. Employee nodes carry `employee_id` for the case page. Errors: `404` unknown upload, `409` before the analysis completes, `422` bad `limit` or id.
+
 ## Payee list (FR-026)
 
 The MVP's output (DEC-029): an approved/blocked list the client's own payroll system pays from. A record is `APPROVED` when it is `VERIFIED`, or when a reviewer marked it `CLEARED`. Every other record is `BLOCKED`, with a fixed reason. Review decisions win over the detection result, and unexpected values fail closed (`BLOCKED`).
@@ -421,4 +456,4 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 - Q-025: the `banks` columns (`code`, `name`, `active`, `aliases`) are an `[ASSUMPTION]`. The table must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md).
 - Q-026: who may review, and which status changes are allowed, are an `[ASSUMPTION]`.
 - Review reason codes (PRO-53) will add a required `reason` to the review body.
-- Not yet built: the network graph (PRO-39, FR-025). Its shape is added here when it is.
+- Q-027: which linked groups the network graph shows by default is an `[ASSUMPTION]`.
