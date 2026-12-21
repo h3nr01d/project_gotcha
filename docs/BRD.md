@@ -211,9 +211,9 @@ Acceptance criteria for each requirement are in `docs/requirements.csv`; this ta
 | FR-021 | Results | One definition of flagged | Flagged means classification is not VERIFIED, everywhere: API counts, dashboard, cases list and exports. | Must | P4 | Approved |
 | FR-022 | Results | Server-side employee list | List employees by upload with filters (classification, rule, review status), sort and pagination done in the database. | Must | P3 | Approved |
 | FR-023 | Investigation | Case detail | Show one employee's masked details, score breakdown by rule, flags with evidence, linked records and review history. | Must | P4 | Approved |
-| FR-024 | Investigation | Review actions | Reviewers set review status (OPEN, CONFIRMED_GHOST, CLEARED, ESCALATED) with a mandatory note; ESCALATED cases go to an approver. Changes are persisted and audited. | Must | P5 | Approved |
-| FR-025 | Investigation | Network graph from real data | Build graph of flagged employees linked by shared account or biometric ID, with connected-component ids; clicking a node opens the case. | Should | P5 | Approved |
-| FR-026 | Reporting | Export approved/blocked payee list | Export the current filtered case list as an approved/blocked payee list in CSV with masked account numbers. | Should | P5 | Approved |
+| FR-024 | Investigation | Review actions | Reviewers set review status (OPEN, CONFIRMED_GHOST, CLEARED, ESCALATED) with a mandatory note; ESCALATED cases go to an approver. Changes are persisted and audited. | Must | P5 | In Progress |
+| FR-025 | Investigation | Network graph from real data | Build graph of flagged employees linked by shared account or biometric ID, with connected-component ids; clicking a node opens the case. | Should | P5 | In Progress |
+| FR-026 | Reporting | Export approved/blocked payee list | Export the current filtered case list as an approved/blocked payee list in CSV with masked account numbers. | Should | P5 | In Progress |
 | FR-030 | Payouts | Payout preview | Deferred from the MVP. If payouts return, an approver preview lists eligible records, total and expiry. | Won't | P6 | Proposed |
 | FR-031 | Payouts | Guarded payout execution | Deferred from the MVP. Any future payout execution is sandbox-only and requires maker-checker safeguards. | Won't | P6 | Proposed |
 | FR-032 | Payouts | Idempotent payouts | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
