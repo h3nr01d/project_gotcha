@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-22 by Claude (PRO-47 first deploy checklist and database check)
 **Last updated:** 2026-12-22 by Claude (PRO-41 network graph page)
 **Last updated:** 2026-12-20 by Claude (PRO-40 case review UI and /api/me)
 **Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
@@ -124,7 +125,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
 - [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
-- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5
+- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5. First deploy checklist, post-deploy feature checks and read-only `supabase/checks/verify_deploy.sql` (migrations 0001–0004 ran, browser lockdown, append-only audit log, banks filled, first admin) added (PRO-47, QA-057; PR open, stacked on #34)
 
 ## Next steps
 

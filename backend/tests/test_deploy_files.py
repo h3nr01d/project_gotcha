@@ -163,3 +163,19 @@ def test_deploy_guide_health_check_path_is_the_dockerfile_one():
     # The image probes "/" (not /api/health, which is 503 while the database is down); Render must match.
     assert len(healthcheck) == 1 and re.search(r"urlopen\(f'http://[^']*\}/'", healthcheck[0])
     assert "| Health Check Path | `/` " in DEPLOY.read_text()
+
+
+def test_deploy_checklist_names_every_migration_in_order():
+    """The first deploy checklist lists each migration file; a new migration must be added to it."""
+    guide = (REPO / "DEPLOY.md").read_text()
+    checklist = guide.split("## First deploy checklist", 1)[1].split("\n## ", 1)[0]
+    names = sorted(p.name for p in (REPO / "supabase" / "migrations").glob("*.sql"))
+    positions = [checklist.find(f"`{name}`") for name in names]
+    assert -1 not in positions, [n for n in names if f"`{n}`" not in checklist]
+    assert positions == sorted(positions)
+
+
+def test_deploy_guide_check_script_exists_and_is_referenced():
+    guide = (REPO / "DEPLOY.md").read_text()
+    assert (REPO / "supabase" / "checks" / "verify_deploy.sql").is_file()
+    assert guide.count("verify_deploy.sql") >= 3  # checklist, step 1.2 and section 7
