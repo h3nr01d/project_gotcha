@@ -150,11 +150,11 @@ checks(sort, check_name, ok, detail, fix) as (
   union all
   select 9, 'bank list filled',
          case when to_regclass('public.banks') is null then false
-              else (xpath('/row/n/text()',
+              else (xpath('//n/text()',
                           query_to_xml('select count(*) as n from public.banks where active', false, false, '')))[1]::text::int > 0
          end,
          case when to_regclass('public.banks') is null then 'banks table missing'
-              else (xpath('/row/n/text()',
+              else (xpath('//n/text()',
                           query_to_xml('select count(*) as n from public.banks where active', false, false, '')))[1]::text
                    || ' active banks' end,
          'Fill the bank list (DEPLOY.md 1.2, step 4)'
@@ -163,12 +163,12 @@ checks(sort, check_name, ok, detail, fix) as (
   union all
   select 10, 'first admin exists',
          case when to_regclass('public.user_roles') is null then false
-              else (xpath('/row/n/text()',
+              else (xpath('//n/text()',
                           query_to_xml('select count(*) as n from public.user_roles where role = ''admin''',
                                        false, false, '')))[1]::text::int > 0
          end,
          case when to_regclass('public.user_roles') is null then 'user_roles table missing'
-              else (xpath('/row/n/text()',
+              else (xpath('//n/text()',
                           query_to_xml('select count(*) as n from public.user_roles where role = ''admin''',
                                        false, false, '')))[1]::text
                    || ' admins' end,
