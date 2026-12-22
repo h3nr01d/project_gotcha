@@ -138,6 +138,58 @@ export interface ReviewHistory {
   items: ReviewEntry[];
 }
 
+/** GET /api/uploads/{id}/network (FR-025, PRO-39). */
+export interface GraphComponent {
+  id: number;
+  employees: number;
+  accounts: number;
+  biometrics: number;
+  flagged: number;
+  high_risk: number;
+  max_score: number | null;
+}
+
+export type GraphNodeKind = "employee" | "account" | "biometric";
+
+export interface GraphNode {
+  id: string;
+  kind: GraphNodeKind;
+  component: number;
+  /** Employee ref, masked account (`******1234`) or "Shared biometric ID". */
+  label: string;
+  employee_id: string | null;
+  row_number: number | null;
+  department: string | null;
+  classification: Classification | null;
+  fraud_score: number | null;
+  review_status: ReviewStatus | null;
+  rules: string[];
+  holders: number | null;
+  bank: string | null;
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  kind: "account" | "biometric";
+  component: number;
+}
+
+export interface NetworkGraph {
+  upload_id: string;
+  include_unflagged: boolean;
+  total_components: number;
+  components: GraphComponent[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface NetworkFilters {
+  include_unflagged?: boolean;
+  limit?: number;
+}
+
 export interface Bank {
   code: string;
   name: string;

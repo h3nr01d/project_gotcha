@@ -7,6 +7,8 @@ import type {
   EmployeeFilters,
   FieldError,
   Me,
+  NetworkFilters,
+  NetworkGraph,
   Page,
   PageParams,
   PayeeFilters,
@@ -151,6 +153,12 @@ export const api = {
 
   getEmployee(employeeId: string): Promise<Employee> {
     return request(`/api/employees/${enc(employeeId)}`);
+  },
+
+  /** Records linked by a shared account or biometric ID, largest groups first (FR-025). */
+  getNetwork(uploadId: string, { include_unflagged, limit }: NetworkFilters = {}): Promise<NetworkGraph> {
+    const query = { include_unflagged: include_unflagged || undefined, limit };
+    return request(withQuery(`/api/uploads/${enc(uploadId)}/network`, query));
   },
 
   /** The signed-in user's roles and allowed review changes (PRO-40). */

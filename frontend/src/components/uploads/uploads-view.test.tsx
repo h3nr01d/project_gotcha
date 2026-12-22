@@ -46,6 +46,7 @@ describe("UploadsView (FR-005)", () => {
     expect(listUploads).toHaveBeenCalledWith({ limit: 20, offset: 0 });
     expect(screen.getByRole("link", { name: "Results for synthetic-payroll.csv" }).getAttribute("href")).toBe("/results/up-1");
     expect(screen.getByRole("link", { name: "Cases for synthetic-payroll.csv" }).getAttribute("href")).toBe("/cases/up-1");
+    expect(screen.getByRole("link", { name: "Network for synthetic-payroll.csv" }).getAttribute("href")).toBe("/network/up-1");
     expect(screen.queryByRole("link", { name: /for queued\.csv/ })).toBeNull();
     expect(screen.getByText("Queued")).toBeTruthy();
     expect(screen.getByText("42 s")).toBeTruthy();

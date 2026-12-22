@@ -227,3 +227,15 @@ describe("review (FR-024, PRO-40)", () => {
     expect(backendFetch.mock.calls[0][0]).toBe("/api/employees/e1/reviews");
   });
 });
+
+describe("network (FR-025, PRO-41)", () => {
+  beforeEach(() => backendFetch.mockReset());
+
+  it("asks for flagged groups by default and adds the toggle only when on", async () => {
+    backendFetch.mockImplementation(async () => json({ components: [], nodes: [], edges: [] }));
+    await api.getNetwork("u1", { limit: 50 });
+    expect(backendFetch.mock.calls[0][0]).toBe("/api/uploads/u1/network?limit=50");
+    await api.getNetwork("u1", { include_unflagged: true, limit: 50 });
+    expect(backendFetch.mock.calls[1][0]).toBe("/api/uploads/u1/network?include_unflagged=true&limit=50");
+  });
+});
