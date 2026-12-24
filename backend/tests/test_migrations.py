@@ -110,7 +110,7 @@ def add_employees(conn, upload_id: str) -> None:
 
 
 def test_migrations_apply_in_order(db):
-    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004"]
+    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004", "0005"]
 
 
 def test_repository_columns_exist(db):
@@ -224,9 +224,12 @@ def test_review_is_conditional_and_audited_in_one_transaction(db):
         "select id from public.employees where upload_id = %s and row_number = 1", (upload_id,)
     ).fetchone()[0]
     reviewer = db.execute("insert into auth.users (id) values (gen_random_uuid()) returning id").fetchone()[0]
-    before = json.dumps({"review_status": "OPEN", "review_note": None})
-    after = json.dumps({"review_status": "CLEARED", "review_note": "Verified in person"})
-    call = "select public.review_employee(%s, %s, 'CLEARED', 'Verified in person', %s, now(), %s::jsonb, %s::jsonb)"
+    before = json.dumps({"review_status": "OPEN", "review_reason": None, "review_note": None})
+    after = json.dumps({"review_status": "CLEARED", "review_reason": "VERIFIED_IN_PERSON", "review_note": "Verified"})
+    call = (
+        "select public.review_employee(%s, %s, 'CLEARED', 'VERIFIED_IN_PERSON', 'Verified in person', %s, now(),"
+        " %s::jsonb, %s::jsonb)"
+    )
     audit_rows = "select count(*) from public.audit_log where target_type = 'employee' and target_id = %s"
 
     db.execute("set role service_role")
@@ -235,9 +238,10 @@ def test_review_is_conditional_and_audited_in_one_transaction(db):
         # a stale expected status changes nothing and writes no audit row
         assert db.execute(call, (employee_id, "OPEN", reviewer, before, after)).fetchone()[0] is False
         stored = db.execute(
-            "select review_status, review_note, reviewed_by from public.employees where id = %s", (employee_id,)
+            "select review_status, review_reason, review_note, reviewed_by from public.employees where id = %s",
+            (employee_id,),
         ).fetchone()
-        assert stored == ("CLEARED", "Verified in person", reviewer)
+        assert stored == ("CLEARED", "VERIFIED_IN_PERSON", "Verified in person", reviewer)
         assert db.execute(audit_rows, (str(employee_id),)).fetchone()[0] == 1
         row = db.execute(
             "select action, actor_id, before, after from public.audit_log where target_id = %s", (str(employee_id),)
@@ -246,9 +250,16 @@ def test_review_is_conditional_and_audited_in_one_transaction(db):
         # an invalid status is rejected by the column check, and the audit insert rolls back with it
         with pytest.raises(psycopg.errors.CheckViolation):
             db.execute(
-                "select public.review_employee(%s, 'CLEARED', 'MAYBE', 'x', %s, now(), null, null)",
+                "select public.review_employee(%s, 'CLEARED', 'MAYBE', null, 'x', %s, now(), null, null)",
                 (employee_id, reviewer),
             )
+        # a reason that does not fit the status is rejected (PRO-53), and so is a reason on a reopen
+        for status, reason in (("CONFIRMED_GHOST", "VERIFIED_IN_PERSON"), ("CONFIRMED_GHOST", None), ("OPEN", "X")):
+            with pytest.raises(psycopg.errors.CheckViolation):
+                db.execute(
+                    "select public.review_employee(%s, 'CLEARED', %s, %s, 'x', %s, now(), null, null)",
+                    (employee_id, status, reason, reviewer),
+                )
     finally:
         db.execute("reset role")
     assert db.execute(audit_rows, (str(employee_id),)).fetchone()[0] == 1
@@ -269,7 +280,7 @@ def test_review_is_conditional_and_audited_in_one_transaction(db):
         "select * from public.user_roles",
         "select public.write_analysis_results(gen_random_uuid(), '[]'::jsonb)",
         "select * from public.claim_upload(gen_random_uuid(), 1, 1)",
-        "select public.review_employee(gen_random_uuid(), 'OPEN', 'CLEARED', 'x', null, now(), null, null)",
+        "select public.review_employee(gen_random_uuid(), 'OPEN', 'CLEARED', 'x', 'x', null, now(), null, null)",
     ],
 )
 def test_browser_roles_can_read_or_run_nothing(db, role, statement):
