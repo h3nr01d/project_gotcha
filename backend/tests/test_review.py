@@ -46,12 +46,23 @@ def case(client, repo):
     return upload_id, e.id
 
 
-def patch(client, employee_id, status, expected="OPEN", note="Checked against HR file", user="auditor-1"):
-    return client.patch(
-        f"/api/employees/{employee_id}/review",
-        headers=api_t.as_(user),
-        json={"status": status, "expected_status": expected, "note": note},
-    )
+# A valid reason code per decision (PRO-53); a reopen to OPEN takes none.
+DEFAULT_REASON = {
+    "CLEARED": "VERIFIED_IN_PERSON",
+    "CONFIRMED_GHOST": "PERSON_DOES_NOT_EXIST",
+    "ESCALATED": "NEEDS_HR_CONFIRMATION",
+}
+_DEFAULT = object()
+
+
+def patch(
+    client, employee_id, status, expected="OPEN", note="Checked against HR file", user="auditor-1", reason=_DEFAULT
+):
+    body = {"status": status, "expected_status": expected, "note": note}
+    reason = DEFAULT_REASON.get(status) if reason is _DEFAULT else reason
+    if reason is not None:
+        body["reason_code"] = reason
+    return client.patch(f"/api/employees/{employee_id}/review", headers=api_t.as_(user), json=body)
 
 
 def reviews(repo):
@@ -123,8 +134,9 @@ def test_review_is_saved_audited_and_returned(client, repo, case):
 
     [entry] = reviews(repo)
     assert (entry.target_type, entry.target_id, entry.actor_id) == ("employee", employee_id, "auditor-1")
-    assert entry.before == {"review_status": "OPEN", "review_note": None}
+    assert entry.before == {"review_status": "OPEN", "review_reason": None, "review_note": None}
     assert entry.after["review_status"] == "CLEARED" and entry.after["review_note"] == "Verified in person"
+    assert entry.after["review_reason"] == "VERIFIED_IN_PERSON" == body["review_reason"]
 
 
 def test_account_numbers_in_notes_are_masked_everywhere(client, repo, case):
@@ -156,7 +168,7 @@ def test_a_change_between_read_and_write_is_409(client, repo, case, monkeypatch)
     real = repo.review_employee
 
     def racing(employee_id_, expected, *args):
-        real(employee_id_, expected, "ESCALATED", "other reviewer", "approver-1", args[-2], args[-1])
+        real(employee_id_, expected, "ESCALATED", "NEEDS_HR_CONFIRMATION", "other reviewer", "approver-1", *args[-2:])
         return real(employee_id_, expected, *args)
 
     monkeypatch.setattr(repo, "review_employee", racing)
@@ -252,3 +264,76 @@ def test_clearing_a_case_approves_it_on_the_payee_list(client, repo, case):
     csv_text = client.get(f"/api/uploads/{upload_id}/payee-list.csv", headers=api_t.as_("approver-1")).text
     line = next(x for x in csv_text.splitlines() if x.startswith(f"{row},"))
     assert ",APPROVED,Cleared by a reviewer," in line
+
+
+# --- Reason codes (PRO-53) --------------------------------------------------------------------
+
+
+def test_every_decision_has_reason_codes_and_a_reopen_has_none():
+    assert set(review.REASON_CODES) == {"CLEARED", "CONFIRMED_GHOST", "ESCALATED"}
+    codes = [code for codes in review.REASON_CODES.values() for code, _ in codes]
+    assert len(codes) == len(set(codes)) == len(review.ALL_REASON_CODES)
+    for code in codes:
+        assert code.isupper() and code.replace("_", "").isalpha()  # no personal data, safe to report
+
+
+@pytest.mark.parametrize("target", ["CLEARED", "CONFIRMED_GHOST", "ESCALATED"])
+def test_check_reason(target):
+    for code, _ in review.REASON_CODES[target]:
+        assert review.check_reason(target, code) is None
+    assert "required" in review.check_reason(target, None)
+    other = next(t for t in review.REASON_CODES if t != target)
+    assert "is not a reason code" in review.check_reason(target, review.REASON_CODES[other][0][0])
+    assert "is not a reason code" in review.check_reason(target, "MADE_UP")
+    assert review.check_reason("OPEN", None) is None
+    assert "takes no reason code" in review.check_reason("OPEN", "VERIFIED_IN_PERSON")
+
+
+@pytest.mark.parametrize(
+    "status, reason",
+    [("CLEARED", None), ("CLEARED", "PERSON_DOES_NOT_EXIST"), ("CONFIRMED_GHOST", "MADE_UP"), ("ESCALATED", "")],
+)
+def test_missing_or_mismatched_reason_is_422_and_changes_nothing(client, repo, case, status, reason):
+    _, employee_id = case
+    r = patch(client, employee_id, status, reason=reason)
+    body = api_t.assert_error(r, 422)
+    assert body["detail"][0]["loc"] == ["body", "reason_code"]
+    assert repo.get_employee(employee_id).review_status == "OPEN"
+    assert reviews(repo) == []
+
+
+def test_reopen_takes_no_reason_and_clears_it(client, repo, case):
+    _, employee_id = case
+    assert patch(client, employee_id, "CLEARED").status_code == 200
+    r = patch(client, employee_id, "OPEN", expected="CLEARED", user="approver-1", reason="VERIFIED_IN_PERSON")
+    api_t.assert_error(r, 422)
+    r = patch(client, employee_id, "OPEN", expected="CLEARED", user="approver-1")
+    assert r.status_code == 200 and r.json()["review_reason"] is None
+    assert reviews(repo)[-1].before["review_reason"] == "VERIFIED_IN_PERSON"
+
+
+def test_history_shows_each_reason(client, case):
+    _, employee_id = case
+    patch(client, employee_id, "ESCALATED")
+    patch(client, employee_id, "CONFIRMED_GHOST", expected="ESCALATED", user="approver-1", reason="LEFT_STILL_PAID")
+    items = client.get(f"/api/employees/{employee_id}/reviews", headers=api_t.as_("auditor-1")).json()["items"]
+    assert [i["reason_code"] for i in items] == ["NEEDS_HR_CONFIRMATION", "LEFT_STILL_PAID"]
+
+
+def test_reason_code_list_endpoint(client):
+    r = client.get("/api/review/reason-codes", headers=api_t.as_("auditor-1"))
+    assert r.status_code == 200, r.json()
+    statuses = r.json()["statuses"]
+    assert {s: [c["code"] for c in cs] for s, cs in statuses.items()} == {
+        s: [c for c, _ in cs] for s, cs in review.REASON_CODES.items()
+    }
+    assert all(c["label"] for cs in statuses.values() for c in cs)
+    api_t.assert_error(client.get("/api/review/reason-codes", headers=api_t.as_("nobody-1")), 403)
+
+
+def test_migration_constraint_lists_the_same_codes():
+    from pathlib import Path
+
+    sql = (Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "0005_review_reason_codes.sql").read_text()
+    for code in review.ALL_REASON_CODES:
+        assert f"'{code}'" in sql

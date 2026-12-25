@@ -102,6 +102,8 @@ export interface Employee {
   red_flags: RedFlag[];
   rules: string[];
   review_status: ReviewStatus;
+  /** Reason code for the current decision (PRO-53); null while OPEN. */
+  review_reason: string | null;
   review_note: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
@@ -122,13 +124,27 @@ export interface ReviewInput {
   status: ReviewStatus;
   /** The status the reviewer saw; the backend refuses with 409 if it has changed. */
   expected_status: ReviewStatus;
+  /** Required for CLEARED, CONFIRMED_GHOST and ESCALATED; left out for a reopen (PRO-53). */
+  reason_code?: string;
   note: string;
+}
+
+/** One fixed reason a reviewer can give (PRO-53, DEC-034 Proposed). */
+export interface ReasonCode {
+  code: string;
+  label: string;
+}
+
+/** GET /api/review/reason-codes: the codes allowed for each decision. A status not listed takes none. */
+export interface ReasonCodes {
+  statuses: Partial<Record<ReviewStatus, ReasonCode[]>>;
 }
 
 /** One review decision from the audit log, oldest first. */
 export interface ReviewEntry {
   from_status: ReviewStatus | null;
   to_status: ReviewStatus | null;
+  reason_code: string | null;
   note: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;

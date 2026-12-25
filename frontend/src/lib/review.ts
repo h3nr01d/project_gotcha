@@ -1,4 +1,4 @@
-import type { Me, ReviewStatus } from "@/lib/api-types";
+import type { Me, ReasonCode, ReasonCodes, ReviewStatus } from "@/lib/api-types";
 
 /** Same limit as the backend (`review.NOTE_MAX`). */
 export const NOTE_MAX = 2000;
@@ -34,6 +34,29 @@ export function noteProblem(note: string): string | null {
   if (!text) return "Write a note explaining the decision.";
   if (text.length > NOTE_MAX) return `Keep the note under ${NOTE_MAX.toLocaleString("en-GB")} characters.`;
   return null;
+}
+
+/** The reasons a reviewer can give for moving a case to `target`; empty when it takes none (a reopen). */
+export function reasonsFor(codes: ReasonCodes["statuses"] | undefined, target: ReviewStatus): ReasonCode[] {
+  return codes?.[target] ?? [];
+}
+
+/** Null when the chosen reason fits; otherwise what to tell the reviewer. The backend checks again. */
+export function reasonProblem(reasons: ReasonCode[], chosen: string): string | null {
+  if (reasons.length === 0) return null;
+  if (!chosen) return "Choose a reason for the decision.";
+  if (!reasons.some((r) => r.code === chosen)) return "Choose one of the listed reasons.";
+  return null;
+}
+
+/** The label for a stored code. An unknown code (for example one retired later) shows as itself. */
+export function reasonLabel(codes: ReasonCodes["statuses"] | undefined, code: string | null): string | null {
+  if (!code) return null;
+  for (const list of Object.values(codes ?? {})) {
+    const hit = list?.find((r) => r.code === code);
+    if (hit) return hit.label;
+  }
+  return code;
 }
 
 /** There are no names in the app yet: show "You" or a short id (no personal data). */
