@@ -226,6 +226,45 @@ def test_load_records_pages_through_every_row():
     assert (r.salary, r.attendance_rate, r.employment_date, r.bank_code) == expected
 
 
+def test_all_employees_pages_without_names_or_notes():
+    """The network graph's read (PRO-39): every row, in row order, no names or review notes."""
+
+    def respond(q):
+        start, end = q.op("range")[0][0]
+        total = READ_PAGE + 2
+        return Response(
+            [
+                db_employee(
+                    n,
+                    id=f"e-{n}",
+                    upload_id=UPLOAD_ID,
+                    fraud_score="80",
+                    classification="HIGH_RISK",
+                    rules=["SHARED_ACCOUNT"],
+                    review_status="OPEN",
+                )
+                for n in range(start + 1, min(end + 1, total) + 1)
+            ]
+        )
+
+    client = FakeClient(respond)
+    rows = repo(client).all_employees(UPLOAD_ID)
+    assert len(rows) == READ_PAGE + 2
+    q = client.log[0]
+    assert q.op("eq")[0][0] == ("upload_id", UPLOAD_ID)
+    assert q.op("order")[0][0][0] == "row_number"
+    columns = q.op("select")[0][0][0].split(",")
+    assert "name" not in columns and "review_note" not in columns
+    e = rows[0]
+    assert (e.id, e.classification, e.fraud_score, e.rules, e.row.name) == (
+        "e-1",
+        "HIGH_RISK",
+        80,
+        ("SHARED_ACCOUNT",),
+        "",
+    )
+
+
 def test_write_results_sends_only_analysis_columns_in_one_call():
     results = [
         EmployeeResult(
@@ -382,7 +421,9 @@ def test_review_employee_calls_the_transactional_rpc(returned, applied):
         {"review_status": "OPEN", "review_note": None},
         {"review_status": "CLEARED", "review_note": "ok", "reviewed_at": NOW.isoformat()},
     )
-    result = repo(client).review_employee(EMPLOYEE_ID, "OPEN", "CLEARED", "ok", "approver-1", NOW, entry)
+    result = repo(client).review_employee(
+        EMPLOYEE_ID, "OPEN", "CLEARED", "VERIFIED_IN_PERSON", "ok", "approver-1", NOW, entry
+    )
     assert result is applied
     [q] = client.log
     assert q.target == "rpc:review_employee"
@@ -390,6 +431,7 @@ def test_review_employee_calls_the_transactional_rpc(returned, applied):
         "p_employee_id": EMPLOYEE_ID,
         "p_expected": "OPEN",
         "p_status": "CLEARED",
+        "p_reason": "VERIFIED_IN_PERSON",
         "p_note": "ok",
         "p_reviewer": "approver-1",
         "p_reviewed_at": NOW.isoformat(),

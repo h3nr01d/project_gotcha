@@ -128,6 +128,7 @@ class EmployeeOut(BaseModel):
     rules: List[str] = []
     review_status: str
     review_note: Optional[str] = None
+    review_reason: Optional[str] = None
     reviewed_by: Optional[str] = None
     reviewed_at: Optional[datetime] = None
 
@@ -155,6 +156,7 @@ class EmployeeOut(BaseModel):
             rules=list(e.rules),
             review_status=e.review_status,
             review_note=mask_accounts_in_text(e.review_note) if e.review_note else e.review_note,
+            review_reason=e.review_reason,
             reviewed_by=e.reviewed_by,
             reviewed_at=e.reviewed_at,
         )
@@ -190,6 +192,7 @@ class ReviewIn(BaseModel):
     status: ReviewStatus
     expected_status: ReviewStatus
     note: str
+    reason_code: Optional[str] = None  # required for every decision except a reopen (PRO-53)
 
 
 class ReviewEntryOut(BaseModel):
@@ -197,6 +200,7 @@ class ReviewEntryOut(BaseModel):
 
     from_status: Optional[str] = None
     to_status: Optional[str] = None
+    reason_code: Optional[str] = None
     note: Optional[str] = None
     reviewed_by: Optional[str] = None
     reviewed_at: Optional[datetime] = None
@@ -208,6 +212,7 @@ class ReviewEntryOut(BaseModel):
         return cls(
             from_status=before.get("review_status"),
             to_status=after.get("review_status"),
+            reason_code=after.get("review_reason"),
             note=mask_accounts_in_text(note) if isinstance(note, str) else None,
             reviewed_by=a.actor_id,
             reviewed_at=after.get("reviewed_at") or a.created_at,
@@ -216,3 +221,72 @@ class ReviewEntryOut(BaseModel):
 
 class ReviewHistory(BaseModel):
     items: List[ReviewEntryOut]
+
+
+class ReasonCodeOut(BaseModel):
+    code: str
+    label: str
+
+
+class ReasonCodesOut(BaseModel):
+    """The fixed reason codes for each review decision (PRO-53), for the review form."""
+
+    statuses: Dict[str, List[ReasonCodeOut]]
+
+
+class GraphComponentOut(BaseModel):
+    id: int
+    employees: int
+    accounts: int
+    biometrics: int
+    flagged: int
+    high_risk: int
+    max_score: Optional[int] = None
+
+
+class GraphNodeOut(BaseModel):
+    """An employee, a shared account (masked) or a shared biometric ID (value never sent)."""
+
+    id: str
+    kind: Literal["employee", "account", "biometric"]
+    component: int
+    label: str
+    employee_id: Optional[str] = None
+    row_number: Optional[int] = None
+    department: Optional[str] = None
+    classification: Optional[str] = None
+    fraud_score: Optional[int] = None
+    review_status: Optional[str] = None
+    rules: List[str] = []
+    holders: Optional[int] = None
+    bank: Optional[str] = None
+
+
+class GraphEdgeOut(BaseModel):
+    id: str
+    source: str
+    target: str
+    kind: Literal["account", "biometric"]
+    component: int
+
+
+class NetworkOut(BaseModel):
+    """GET /api/uploads/{id}/network (FR-025)."""
+
+    upload_id: str
+    include_unflagged: bool
+    total_components: int
+    components: List[GraphComponentOut]
+    nodes: List[GraphNodeOut]
+    edges: List[GraphEdgeOut]
+
+    @classmethod
+    def of(cls, upload_id: str, include_unflagged: bool, graph: Any) -> NetworkOut:
+        return cls(
+            upload_id=upload_id,
+            include_unflagged=include_unflagged,
+            total_components=graph.total_components,
+            components=[GraphComponentOut(**vars(c)) for c in graph.components],
+            nodes=[GraphNodeOut(**{**vars(n), "rules": list(n.rules)}) for n in graph.nodes],
+            edges=[GraphEdgeOut(**vars(e)) for e in graph.edges],
+        )
