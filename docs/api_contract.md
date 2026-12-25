@@ -310,7 +310,7 @@ Response example:
 | `CLEARED` | `VERIFIED_IN_PERSON`, `CONFIRMED_BY_HR`, `LEGITIMATE_SHARED_ACCOUNT`, `DATA_ERROR_CORRECTED`, `KNOWN_EXCEPTION` |
 | `ESCALATED` | `NEEDS_HR_CONFIRMATION`, `NEEDS_PHYSICAL_VERIFICATION`, `POSSIBLE_INSIDER_INVOLVEMENT` |
 
-[ASSUMPTION] Who may make which change (Q-026; `backend/app/services/review.py`):
+Who may make which change (Q-026, answered 2026-12-25; `backend/app/services/review.py`):
 
 | From | To | Who |
 |---|---|---|
@@ -376,7 +376,7 @@ Errors: `401` no or invalid token, `503` roles could not be read.
 
 | Query | Default | Meaning |
 |---|---|---|
-| `include_unflagged` | `false` | `false`: only groups with at least one REVIEW_REQUIRED or HIGH_RISK record, with all their members. `true`: every shared group. [ASSUMPTION] Q-027 |
+| `include_unflagged` | `false` | `false`: only groups with at least one REVIEW_REQUIRED or HIGH_RISK record, with all their members. `true`: every shared group. Confirmed by Q-027 (2026-12-25) |
 | `limit` | `50` | Groups returned, 1 to 200; largest first, ties by first row number. `total_components` counts them all |
 
 ```json
@@ -494,6 +494,6 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 
 - Q-024: the read grants above (all three roles), and whether `admin` may also create uploads, are an `[ASSUMPTION]` until confirmed.
 - Q-025: the `banks` columns (`code`, `name`, `active`, `aliases`) are an `[ASSUMPTION]`. The table must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md).
-- Q-026: who may review, and which status changes are allowed, are an `[ASSUMPTION]`.
-- Review reason codes (PRO-53) will add a required `reason` to the review body.
-- Q-027: which linked groups the network graph shows by default is an `[ASSUMPTION]`.
+- Q-026: answered 2026-12-25, keep the review roles as built.
+- Review reason codes (PRO-53) are built as `reason_code`; the list is DEC-034, Proposed until both founders agree.
+- Q-027: answered 2026-12-25, keep the network graph default as built.

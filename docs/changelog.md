@@ -45,6 +45,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 - `scripts/make_sample.py`: deterministic synthetic payroll generator with a ground-truth labels file, seeded fraud, noisy ghosts and legitimate lookalikes; committed 100-row sample in `sample_data/`; 26 tests in `backend/tests/test_make_sample.py` (DATA-005, DEC-013, DEC-022, PRO-25).
 
 ### Changed
+- Q-026 (review roles) and Q-027 (network graph default) answered: keep both as built. Adebare agreed DEC-034's reason codes; it stays Proposed until Henry agrees. `[ASSUMPTION]` markers removed from the API contract and the review and network modules (PRO-56, FR-024, FR-025).
 - Uploads list shows each upload's pay period, e.g. "Nov 2026" (PRO-36, DEC-026, QA-049).
 - Frontend follows the #16 contract: `ministry` → `department` (chart, cases list, case detail), "Estimated loss" → separate high-risk and review annual exposure (DEC-024), results show `as_of` and skipped rules, `createUpload` sends `pay_period` (DEC-026), and unscored records show "Not scored" (PRO-37, FR-021, QA-048).
 - `data_model.md` describes the schema after migrations 0001 to 0003: the `banks` table, `uploads.source_columns`, nullable `bank_code`, the `rules` GIN index, `rule_config`/`as_of`/`rules_skipped` (no longer Proposed), the exposure shape check and the `write_analysis_results` function (PRO-27, FR-003, FR-013, NFR-019, DEC-024, DEC-026).
