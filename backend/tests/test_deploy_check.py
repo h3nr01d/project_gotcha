@@ -107,6 +107,13 @@ def finish_setup(conn) -> None:
     conn.execute("insert into public.banks (code, name) values ('TEST-001', 'Example Bank')")
 
 
+def review_function(conn) -> str:
+    """review_employee's current signature: 0005 (PRO-53) replaced 0004's with one more argument."""
+    rows = conn.execute("select oid::regprocedure::text from pg_proc where proname = 'review_employee'").fetchall()
+    assert len(rows) == 1, rows
+    return rows[0][0]
+
+
 def failing(result: dict) -> set:
     return {name for name, row in result.items() if not row["ok"]}
 
@@ -174,37 +181,30 @@ def test_a_new_table_with_default_grants_fails(connect):
 def test_a_function_opened_to_the_browser_fails(connect):
     conn = connect()
     finish_setup(conn)
-    conn.execute(
-        "grant execute on function public.review_employee(uuid, text, text, text, uuid, timestamptz, jsonb, jsonb) "
-        "to authenticated"
-    )
+    conn.execute(f"grant execute on function public.{review_function(conn)} to authenticated")
     result = run_check(conn)
     assert failing(result) == {"browser cannot run backend functions"}
     assert "authenticated -> review_employee(" in result["browser cannot run backend functions"]["detail"]
 
 
-REPLACE_REVIEW_FUNCTION = """
-drop function public.review_employee(uuid, text, text, text, uuid, timestamptz, jsonb, jsonb);
-create function public.review_employee(p_id uuid, p_from text, p_to text, p_reason text, p_note text,
-                                       p_by uuid, p_at timestamptz, p_before jsonb, p_after jsonb)
-returns void language sql as $$ select $$;
-"""
+# A later migration's replacement: different arguments from any version shipped so far.
+REPLACEMENT = "review_employee(p_id uuid, p_extra text, p_note text, p_by uuid, p_at timestamptz, p_after jsonb)"
+REPLACEMENT_SIG = "review_employee(uuid, text, text, uuid, timestamptz, jsonb)"
 
 
 def test_a_function_replaced_with_a_new_signature_is_still_checked(connect):
     """A later migration (0005) replaces review_employee with more arguments: still found, still checked."""
     conn = connect()
     finish_setup(conn)
-    conn.execute(REPLACE_REVIEW_FUNCTION)  # Supabase's default grants open it to the browser
+    conn.execute(f"drop function public.{review_function(conn)}")
+    # Supabase's default grants open the new function to the browser.
+    conn.execute(f"create function public.{REPLACEMENT} returns void language sql as $$ select $$")
     result = run_check(conn)
     assert failing(result) == {"browser cannot run backend functions"}
     detail = result["browser cannot run backend functions"]["detail"]
-    assert "anon -> review_employee(uuid,text,text,text,text," in detail
+    assert "anon -> review_employee(uuid,text,text,uuid,timestamp with time zone,jsonb)" in detail
 
-    conn.execute(
-        "revoke execute on function public.review_employee(uuid, text, text, text, text, uuid, timestamptz, jsonb, "
-        "jsonb) from public, anon, authenticated"
-    )
+    conn.execute(f"revoke execute on function public.{REPLACEMENT_SIG} from public, anon, authenticated")
     assert failing(run_check(conn)) == set()
 
 
