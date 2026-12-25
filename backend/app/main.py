@@ -1,17 +1,22 @@
-"""project_gotcha API entrypoint: logging middleware, error handlers, CORS, health."""
+"""project_gotcha API entrypoint: routers, logging middleware, error handlers, CORS, health, job recovery."""
 
 import logging
+import threading
 import time
 import traceback
 import uuid
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
+from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.api import analysis, banks, employees, exports, me, uploads
+from app.api.errors import error_response
 from app.config import get_settings
 from app.deps import limiter
 
@@ -25,7 +30,26 @@ logger = logging.getLogger("gotcha")
 
 settings = get_settings()
 
-app = FastAPI(title="Gotcha API", description="Payroll fraud auditor", version=VERSION)
+
+def recover_jobs() -> None:
+    """Startup recovery (FR-005, DEC-006): requeue expired leases and run anything left queued."""
+    from app.api.common import get_repository
+    from app.services.jobs import JobRunner
+
+    try:
+        ran = JobRunner.from_settings(get_repository(), settings).recover()
+        logger.info("Startup recovery: %d job(s) run", len(ran))
+    except Exception as exc:  # noqa: BLE001 - never stop the API from starting
+        logger.error("Startup recovery failed (%s)", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    threading.Thread(target=recover_jobs, name="job-recovery", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Gotcha API", description="Payroll fraud auditor", version=VERSION, lifespan=lifespan)
 app.state.limiter = limiter  # endpoints opt in with @limiter.limit(UPLOAD_LIMIT) etc. (NFR-011)
 
 app.add_middleware(
@@ -34,6 +58,7 @@ app.add_middleware(
     allow_credentials=False,  # bearer tokens, not cookies
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],  # the payee-list download's filename (PRO-54)
 )
 
 
@@ -55,30 +80,42 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(RequestLoggingMiddleware)
 
+# Multipart framing adds a little to the file itself; anything beyond this is refused unread.
+MULTIPART_OVERHEAD = 1024 * 1024
+
+
+@app.middleware("http")
+async def upload_size_guard(request: Request, call_next):
+    """Refuse an oversized upload by its Content-Length, before the body is spooled (FR-001).
+
+    The streaming cap in the endpoint still applies to requests without the header.
+    """
+    if request.method == "POST" and request.url.path == "/api/uploads":
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > settings.max_upload_bytes + MULTIPART_OVERHEAD:
+            return error_response(request, 413, f"The file is larger than {settings.max_upload_mb} MB")
+    return await call_next(request)
+
+
+for module in (uploads, analysis, employees, exports, banks, me):
+    app.include_router(module.router)
+
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail, "status_code": exc.status_code},
-        headers=getattr(exc, "headers", None),
-    )
+    return error_response(request, exc.status_code, exc.detail, headers=getattr(exc, "headers", None))
 
 
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
-    return JSONResponse(
-        status_code=429,
-        content={"detail": "Too many requests, try again shortly", "status_code": 429},
-        headers={"Retry-After": "60"},
-    )
+    return error_response(request, 429, "Too many requests, try again shortly", headers={"Retry-After": "60"})
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     # Report where the problem is, never the submitted value (it may be personal data).
     errors = [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()]
-    return JSONResponse(status_code=422, content={"detail": errors, "status_code": 422})
+    return error_response(request, 422, errors)
 
 
 @app.exception_handler(Exception)
@@ -98,7 +135,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
     return JSONResponse(
         status_code=500,
-        content={"detail": "Internal server error", "error_id": error_id},
+        content={"detail": "Internal server error", "status_code": 500, "error_id": error_id},
     )
 
 

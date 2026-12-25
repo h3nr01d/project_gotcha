@@ -331,7 +331,12 @@ def test_sixth_upload_in_a_minute_is_429(client):
     codes = [client.post("/upload", headers=headers).status_code for _ in range(6)]
     assert codes == [200] * 5 + [429]
     r = client.post("/upload", headers=headers)
-    assert r.json() == {"detail": "Too many requests, try again shortly", "status_code": 429}
+    body = r.json()
+    assert body["error_id"]  # every error carries one (NFR-017)
+    assert {k: body[k] for k in ("detail", "status_code")} == {
+        "detail": "Too many requests, try again shortly",
+        "status_code": 429,
+    }
     assert r.headers["Retry-After"] == "60"
 
 
