@@ -9,6 +9,7 @@ const getEmployee = vi.fn();
 const getMe = vi.fn();
 const listReviews = vi.fn();
 const reviewEmployee = vi.fn();
+const getReasonCodes = vi.fn();
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
   api: {
@@ -16,6 +17,7 @@ vi.mock("@/lib/api", async (orig) => ({
     getMe: (...a: unknown[]) => getMe(...a),
     listReviews: (...a: unknown[]) => listReviews(...a),
     reviewEmployee: (...a: unknown[]) => reviewEmployee(...a),
+    getReasonCodes: (...a: unknown[]) => getReasonCodes(...a),
   },
 }));
 
@@ -26,11 +28,12 @@ import { CaseDetail, CaseView } from "./case-view";
 beforeEach(() => {
   getMe.mockResolvedValue({ id: "a-1", roles: ["auditor"], review_actions: { OPEN: ["CLEARED", "CONFIRMED_GHOST", "ESCALATED"] } });
   listReviews.mockResolvedValue([]);
+  getReasonCodes.mockResolvedValue({ CLEARED: [{ code: "CONFIRMED_BY_HR", label: "Confirmed by HR records" }] });
 });
 
 afterEach(() => {
   cleanup();
-  for (const m of [getEmployee, getMe, listReviews, reviewEmployee]) m.mockReset();
+  for (const m of [getEmployee, getMe, listReviews, reviewEmployee, getReasonCodes]) m.mockReset();
 });
 
 describe("CaseDetail", () => {
@@ -111,15 +114,23 @@ describe("CaseView", () => {
   it("shows the saved decision on the page after a review (FR-024)", async () => {
     getEmployee.mockResolvedValue(employee());
     reviewEmployee.mockResolvedValue(
-      employee({ review_status: "CLEARED", review_note: "Matched HR file", reviewed_by: "a-1", reviewed_at: "2026-12-20T10:00:00Z" }),
+      employee({
+        review_status: "CLEARED",
+        review_reason: "CONFIRMED_BY_HR",
+        review_note: "Matched HR file",
+        reviewed_by: "a-1",
+        reviewed_at: "2026-12-20T10:00:00Z",
+      }),
     );
     await renderView();
     fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+    fireEvent.change(screen.getByLabelText("Reason (required)"), { target: { value: "CONFIRMED_BY_HR" } });
     fireEvent.change(screen.getByLabelText("Note (required)"), { target: { value: "Matched HR file" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save: Cleared" })));
     const header = screen.getByRole("banner");
     expect(within(header).getByText("Cleared")).toBeTruthy();
     expect(screen.getByText("Matched HR file")).toBeTruthy();
+    expect(screen.getByText("Confirmed by HR records")).toBeTruthy();
     expect(screen.getByText("You")).toBeTruthy();
     expect(listReviews).toHaveBeenCalledTimes(2); // history fetched again after the save
   });
@@ -131,6 +142,7 @@ describe("CaseView", () => {
     reviewEmployee.mockRejectedValue(new ApiError(409, "The case changed", "e-1"));
     await renderView();
     fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+    fireEvent.change(screen.getByLabelText("Reason (required)"), { target: { value: "CONFIRMED_BY_HR" } });
     fireEvent.change(screen.getByLabelText("Note (required)"), { target: { value: "Checked" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save: Cleared" })));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Reload case" })));

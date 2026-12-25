@@ -220,8 +220,15 @@ describe("review (FR-024, PRO-40)", () => {
     expect(err).toMatchObject({ status: 409, detail: "The case changed", errorId: "e9" });
   });
 
+  it("unwraps the reason codes (PRO-53)", async () => {
+    const statuses = { CLEARED: [{ code: "VERIFIED_IN_PERSON", label: "Verified in person" }] };
+    backendFetch.mockResolvedValue(json({ statuses }));
+    expect(await api.getReasonCodes()).toEqual(statuses);
+    expect(backendFetch.mock.calls[0][0]).toBe("/api/review/reason-codes");
+  });
+
   it("unwraps the review history", async () => {
-    const entry = { from_status: "OPEN", to_status: "CLEARED", note: "ok", reviewed_by: "u-1", reviewed_at: "2026-12-20T10:00:00Z" };
+    const entry = { from_status: "OPEN", to_status: "CLEARED", reason_code: "VERIFIED_IN_PERSON", note: "ok", reviewed_by: "u-1", reviewed_at: "2026-12-20T10:00:00Z" };
     backendFetch.mockResolvedValue(json({ items: [entry] }));
     expect(await api.listReviews("e1")).toEqual([entry]);
     expect(backendFetch.mock.calls[0][0]).toBe("/api/employees/e1/reviews");
