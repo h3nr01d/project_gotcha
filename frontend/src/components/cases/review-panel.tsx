@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { ReviewBadge } from "@/components/data/badges";
 import { ErrorState, LoadingState } from "@/components/data/states";
 import { Button } from "@/components/ui/button";
-import type { Employee, Me, ReviewEntry, ReviewStatus } from "@/lib/api-types";
+import type { Employee, Me, ReasonCodes, ReviewEntry, ReviewStatus } from "@/lib/api-types";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { SessionExpiredError } from "@/lib/backend";
 import { REVIEW_STATUSES, maskAccountsInText } from "@/lib/fraud";
@@ -16,6 +16,9 @@ import {
   formatWhen,
   noActionsReason,
   noteProblem,
+  reasonLabel,
+  reasonProblem,
+  reasonsFor,
   reviewerLabel,
 } from "@/lib/review";
 import { useApi } from "@/lib/use-api";
@@ -29,22 +32,31 @@ type Props = {
   onReload: () => void;
 };
 
+type Codes = {
+  data?: ReasonCodes["statuses"];
+  error?: unknown;
+  reload: () => void;
+};
+
 /**
  * Review a case (PRO-40; FR-024, FR-044, DEC-027). Buttons come from `/api/me`, so a user
  * only sees the changes their role allows; the backend checks every change again.
+ * Each decision except a reopen needs a reason from the fixed list (PRO-53).
  * The status the reviewer saw is sent as `expected_status`, so a stale screen cannot
  * overwrite someone else's decision. Notes are shown masked (NFR-003).
  */
 export function ReviewPanel({ employee: e, onSaved, onReload }: Props) {
   const me = useApi("me", () => api.getMe());
   const history = useApi(`reviews:${e.id}`, () => api.listReviews(e.id), { keepPrevious: true });
+  const reasons = useApi("reason-codes", () => api.getReasonCodes());
+  const codes: Codes = { data: reasons.data, error: reasons.error, reload: reasons.reload };
 
   return (
     <section aria-labelledby="review-title" className="space-y-4 rounded-xl border border-app-border bg-white/[0.02] p-4">
       <h2 id="review-title" className="text-lg font-semibold text-white">
         Review
       </h2>
-      <CurrentDecision employee={e} meId={me.data?.id} />
+      <CurrentDecision employee={e} meId={me.data?.id} codes={codes.data} />
       {me.error ? (
         <ErrorState error={me.error} onRetry={me.reload} />
       ) : me.data ? (
@@ -52,6 +64,7 @@ export function ReviewPanel({ employee: e, onSaved, onReload }: Props) {
           key={`${e.id}:${e.review_status}`}
           employee={e}
           me={me.data}
+          codes={codes}
           onSaved={(updated) => {
             onSaved(updated);
             history.reload();
@@ -63,12 +76,27 @@ export function ReviewPanel({ employee: e, onSaved, onReload }: Props) {
           Checking what you can do…
         </p>
       )}
-      <History entries={history.data} error={history.error} loading={history.loading} onRetry={history.reload} meId={me.data?.id} />
+      <History
+        entries={history.data}
+        error={history.error}
+        loading={history.loading}
+        onRetry={history.reload}
+        meId={me.data?.id}
+        codes={codes.data}
+      />
     </section>
   );
 }
 
-function CurrentDecision({ employee: e, meId }: { employee: Employee; meId?: string }) {
+function CurrentDecision({
+  employee: e,
+  meId,
+  codes,
+}: {
+  employee: Employee;
+  meId?: string;
+  codes?: ReasonCodes["statuses"];
+}) {
   if (!e.reviewed_at) {
     return (
       <p className="text-sm text-app-muted">
@@ -87,6 +115,11 @@ function CurrentDecision({ employee: e, meId }: { employee: Employee; meId?: str
           </time>
         </span>
       </p>
+      {e.review_reason && (
+        <p className="text-app-muted">
+          Reason: <span className="text-white">{reasonLabel(codes, e.review_reason)}</span>
+        </p>
+      )}
       {e.review_note && (
         <p className="text-app-muted">
           Note: <span className="whitespace-pre-line text-white">{maskAccountsInText(e.review_note)}</span>
@@ -96,45 +129,62 @@ function CurrentDecision({ employee: e, meId }: { employee: Employee; meId?: str
   );
 }
 
-function ReviewActions({ employee: e, me, onSaved, onReload }: Props & { me: Me }) {
+function ReviewActions({ employee: e, me, codes, onSaved, onReload }: Props & { me: Me; codes: Codes }) {
   const actions = allowedActions(me, e.review_status);
   const [target, setTarget] = useState<ReviewStatus | null>(null);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
   const noteId = useId();
+  const reasonId = useId();
+  const reasons = target ? reasonsFor(codes.data, target) : [];
+  // Until the list has loaded we cannot tell which decisions need a reason, so nothing is sent.
+  const codesReady = codes.data !== undefined;
 
   if (actions.length === 0) {
     return <p className="text-sm text-app-muted">{noActionsReason(me, e.review_status)}</p>;
   }
 
   function choose(status: ReviewStatus) {
+    if (status !== target) setReason(""); // each decision has its own reasons
     setTarget(status);
     setError(null);
     setNoteError(null);
+    setReasonError(null);
   }
 
   function cancel() {
     setTarget(null);
+    setReason("");
     setNote("");
     setError(null);
     setNoteError(null);
+    setReasonError(null);
   }
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    if (!target || sendingRef.current) return;
-    const problem = noteProblem(note);
-    setNoteError(problem);
-    if (problem) return;
+    if (!target || !codesReady || sendingRef.current) return;
+    const badReason = reasonProblem(reasons, reason);
+    const badNote = noteProblem(note);
+    setReasonError(badReason);
+    setNoteError(badNote);
+    if (badReason || badNote) return;
 
     sendingRef.current = true;
     setSending(true);
     setError(null);
     try {
-      const updated = await api.reviewEmployee(e.id, { status: target, expected_status: e.review_status, note: note.trim() });
+      const updated = await api.reviewEmployee(e.id, {
+        status: target,
+        expected_status: e.review_status,
+        ...(reasons.length > 0 ? { reason_code: reason } : {}),
+        note: note.trim(),
+      });
       onSaved(updated); // remounts this component (new key), which clears the form
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) setError(err);
@@ -164,6 +214,56 @@ function ReviewActions({ employee: e, me, onSaved, onReload }: Props & { me: Me 
       {target && (
         <form onSubmit={submit} noValidate className="space-y-2">
           <p className="text-sm text-app-muted">{REVIEW_ACTIONS[target].hint}</p>
+          {codes.error ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-app-danger">
+                The list of reasons could not be loaded, so the decision cannot be saved yet.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={codes.reload}>
+                Try again
+              </Button>
+            </div>
+          ) : !codesReady ? (
+            <p role="status" className="text-sm text-app-muted">
+              Loading reasons…
+            </p>
+          ) : (
+            reasons.length > 0 && (
+              <div className="space-y-1">
+                <label htmlFor={reasonId} className="block text-sm font-medium text-white">
+                  Reason (required)
+                </label>
+                <select
+                  id={reasonId}
+                  value={reason}
+                  onChange={(ev) => {
+                    setReason(ev.target.value);
+                    setReasonError(null);
+                  }}
+                  aria-invalid={reasonError ? true : undefined}
+                  aria-describedby={reasonError ? `${reasonId}-error` : undefined}
+                  disabled={sending}
+                  className={cn(
+                    "h-9 w-full rounded-lg border border-app-border bg-app-bg px-2 text-sm text-white sm:max-w-md",
+                    "focus-visible:outline-2 focus-visible:outline-app-accent",
+                    "disabled:cursor-not-allowed disabled:opacity-50",
+                  )}
+                >
+                  <option value="">Choose a reason…</option>
+                  {reasons.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                {reasonError && (
+                  <p id={`${reasonId}-error`} className="text-xs text-app-danger">
+                    {reasonError}
+                  </p>
+                )}
+              </div>
+            )
+          )}
           <label htmlFor={noteId} className="block text-sm font-medium text-white">
             Note (required)
           </label>
@@ -189,7 +289,7 @@ function ReviewActions({ employee: e, me, onSaved, onReload }: Props & { me: Me 
           </p>
           {error !== null && <SaveError error={error} onReload={onReload} />}
           <div className="flex gap-2">
-            <Button type="submit" disabled={sending}>
+            <Button type="submit" disabled={sending || !codesReady}>
               {sending ? "Saving…" : `Save: ${REVIEW_STATUSES[target]}`}
             </Button>
             <Button type="button" variant="ghost" disabled={sending} onClick={cancel}>
@@ -214,10 +314,11 @@ function SaveError({ error, onReload }: { error: unknown; onReload: () => void }
       </div>
     );
   }
-  const field = error instanceof ApiError ? error.fieldErrors[0]?.msg : undefined;
+  const problem = error instanceof ApiError ? error.fieldErrors[0] : undefined;
+  const what = problem?.loc?.includes("reason_code") ? "reason" : "note";
   return (
     <p role="alert" className="text-sm text-app-danger">
-      {status === 422 && field ? `The note was not accepted: ${field}.` : errorMessage(error)}
+      {status === 422 && problem?.msg ? `The ${what} was not accepted: ${problem.msg}.` : errorMessage(error)}
     </p>
   );
 }
@@ -228,12 +329,14 @@ function History({
   loading,
   onRetry,
   meId,
+  codes,
 }: {
   entries?: ReviewEntry[];
   error?: unknown;
   loading: boolean;
   onRetry: () => void;
   meId?: string;
+  codes?: ReasonCodes["statuses"];
 }) {
   return (
     <div className="space-y-2 border-t border-app-border pt-4">
@@ -257,6 +360,7 @@ function History({
                   {h.reviewed_at ? <time dateTime={h.reviewed_at}>{formatWhen(h.reviewed_at)}</time> : "—"}
                 </span>
               </p>
+              {h.reason_code && <p className="mt-1 text-app-muted">Reason: {reasonLabel(codes, h.reason_code)}</p>}
               {h.note && <p className="mt-1 whitespace-pre-line text-white">{maskAccountsInText(h.note)}</p>}
             </li>
           ))}

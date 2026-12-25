@@ -30,6 +30,7 @@ export function employee(overrides: Partial<Employee> = {}): Employee {
     ],
     rules: ["SHARED_ACCOUNT"],
     review_status: "OPEN",
+    review_reason: null,
     review_note: null,
     reviewed_by: null,
     reviewed_at: null,

@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- Case review form: a required reason from the fixed list for clear, confirm ghost and escalate (none for reopen), loaded from `GET /api/review/reason-codes`; the reason is shown on the current decision and in the history. Merges #37 into #32 (PRO-40, PRO-53; FR-024, FR-044).
 - Case review on `/case/[id]`: the current decision with reviewer and time, buttons only for the changes the user's role allows, a required note (2,000 characters), the status the reviewer saw sent as `expected_status` with a reload prompt on 409, one send per click, and the history from the audit log; notes shown masked. New `GET /api/me` returns the user's roles and allowed review changes, so the browser never reads `user_roles` (PRO-40, FR-024, FR-042, FR-044, BR-003, NFR-003, DEC-027, QA-054).
 - Payee-list export in the UI: a Payee list panel on Results (approved/blocked counts, reasons, unreviewed note, CSV download) and "Export these cases" on Cases with the current filters; downloads are sent once and never retried (PRO-44, FR-026, FR-044, NFR-003, QA-052).
 - Upload page: payroll CSV and pay month form, browser checks for type and size, header-only template download, warnings and rejection problems shown by row and column (PRO-36, FR-001, FR-002, FR-003, DEC-026, QA-050).

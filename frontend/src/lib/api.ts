@@ -11,6 +11,7 @@ import type {
   PageParams,
   PayeeFilters,
   PayeeListSummary,
+  ReasonCodes,
   ReviewEntry,
   ReviewHistory,
   ReviewInput,
@@ -168,6 +169,11 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+  },
+
+  /** The fixed reason codes for each decision (PRO-53), for the review form. */
+  async getReasonCodes(): Promise<ReasonCodes["statuses"]> {
+    return (await request<ReasonCodes>("/api/review/reason-codes")).statuses;
   },
 
   /** Every review decision on a case, oldest first, from the audit log (FR-044). */

@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import type { Me } from "@/lib/api-types";
+import type { Me, ReasonCodes } from "@/lib/api-types";
 
-import { NOTE_MAX, allowedActions, formatWhen, noActionsReason, noteProblem, reviewerLabel } from "./review";
+import {
+  NOTE_MAX,
+  allowedActions,
+  formatWhen,
+  noActionsReason,
+  noteProblem,
+  reasonLabel,
+  reasonProblem,
+  reasonsFor,
+  reviewerLabel,
+} from "./review";
 
 const auditor: Me = { id: "a-1", roles: ["auditor"], review_actions: { OPEN: ["ESCALATED", "CLEARED", "CONFIRMED_GHOST"] } };
 const approver: Me = {
@@ -56,5 +66,33 @@ describe("formatWhen", () => {
   it("shows a dash for null and the raw value for junk", () => {
     expect(formatWhen(null)).toBe("—");
     expect(formatWhen("not a date")).toBe("not a date");
+  });
+});
+
+describe("reason codes (PRO-53)", () => {
+  const codes: ReasonCodes["statuses"] = {
+    CLEARED: [{ code: "VERIFIED_IN_PERSON", label: "Verified in person" }],
+    ESCALATED: [{ code: "NEEDS_HR_CONFIRMATION", label: "Needs HR confirmation" }],
+  };
+
+  it("lists a decision's reasons, and none for a reopen or before loading", () => {
+    expect(reasonsFor(codes, "CLEARED").map((r) => r.code)).toEqual(["VERIFIED_IN_PERSON"]);
+    expect(reasonsFor(codes, "OPEN")).toEqual([]);
+    expect(reasonsFor(undefined, "CLEARED")).toEqual([]);
+  });
+
+  it("requires one of the listed reasons when there are any", () => {
+    const cleared = reasonsFor(codes, "CLEARED");
+    expect(reasonProblem(cleared, "")).toBe("Choose a reason for the decision.");
+    expect(reasonProblem(cleared, "NEEDS_HR_CONFIRMATION")).toBe("Choose one of the listed reasons.");
+    expect(reasonProblem(cleared, "VERIFIED_IN_PERSON")).toBeNull();
+    expect(reasonProblem([], "")).toBeNull();
+  });
+
+  it("labels a stored code, and shows an unknown code as itself", () => {
+    expect(reasonLabel(codes, "NEEDS_HR_CONFIRMATION")).toBe("Needs HR confirmation");
+    expect(reasonLabel(codes, "RETIRED_CODE")).toBe("RETIRED_CODE");
+    expect(reasonLabel(undefined, "VERIFIED_IN_PERSON")).toBe("VERIFIED_IN_PERSON");
+    expect(reasonLabel(codes, null)).toBeNull();
   });
 });
