@@ -165,14 +165,13 @@ def test_deploy_guide_health_check_path_is_the_dockerfile_one():
     assert "| Health Check Path | `/` " in DEPLOY.read_text()
 
 
-def test_deploy_checklist_names_every_migration_in_order():
-    """The first deploy checklist lists each migration file; a new migration must be added to it."""
+def test_deploy_checklist_runs_every_migration_in_order():
+    """The checklist names the folder, not each file, so a new migration cannot be left out."""
     guide = (REPO / "DEPLOY.md").read_text()
     checklist = guide.split("## First deploy checklist", 1)[1].split("\n## ", 1)[0]
-    names = sorted(p.name for p in (REPO / "supabase" / "migrations").glob("*.sql"))
-    positions = [checklist.find(f"`{name}`") for name in names]
-    assert -1 not in positions, [n for n in names if f"`{n}`" not in checklist]
-    assert positions == sorted(positions)
+    assert "Run every file in `supabase/migrations/`, in filename order" in checklist
+    first = sorted(p.name for p in (REPO / "supabase" / "migrations").glob("*.sql"))[0]
+    assert f"`{first}`" in checklist
 
 
 def test_deploy_guide_check_script_exists_and_is_referenced():

@@ -21,7 +21,7 @@ Tick these off in order. Each line points to the step that explains it. The whol
 **Supabase (section 1)**
 
 - [ ] Create the project; note `SUPABASE_URL`, `ANON_KEY` and `SERVICE_KEY` (1.1).
-- [ ] Run `0001_init.sql`, `0002_write_analysis_results.sql`, `0003_mvp_schema_alignment.sql` and `0004_review_employee.sql`, in that order (1.2).
+- [ ] Run every file in `supabase/migrations/`, in filename order, starting with `0001_init.sql` (1.2).
 - [ ] Fill the bank list (1.2, step 4).
 - [ ] Run `supabase/checks/verify_deploy.sql`: only "first admin exists" should be `false` (1.2, step 5).
 - [ ] Enable email sign-in, turn off sign-up, set the redirect URLs for `localhost` for now (1.3).

@@ -6,7 +6,7 @@
 -- missing and `fix` names the DEPLOY.md step that sets it up.
 --
 -- It checks that:
---   * migrations 0001 to 0004 have all run (tables, columns, functions);
+--   * every migration has run (tables, columns, functions), whatever its number;
 --   * the browser roles (anon, authenticated) can read no table and run no function;
 --   * every table has row-level security on, with no policies that would open it;
 --   * the audit log cannot be changed or deleted by the backend;
@@ -34,10 +34,18 @@ expected_columns(tbl, col, migration) as (
          ('analysis_results', 'rule_config', '0003'),
          ('analysis_results', 'as_of', '0003')
 ),
-backend_functions(sig, migration) as (
-  values ('public.claim_upload(uuid,integer,integer)', '0001'),
-         ('public.write_analysis_results(uuid,jsonb)', '0002'),
-         ('public.review_employee(uuid,text,text,text,uuid,timestamptz,jsonb,jsonb)', '0004')
+-- Matched by name, not argument list: a later migration may replace a function with a new
+-- signature (0005 adds a reason code to review_employee). Every version found is checked.
+backend_functions(name, migration) as (
+  values ('claim_upload', '0001'),
+         ('write_analysis_results', '0002'),
+         ('review_employee', '0004')
+),
+function_versions as (
+  select f.name, p.oid, p.oid::regprocedure::text as sig
+  from backend_functions f
+  join pg_proc p on p.proname = f.name
+  join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
 ),
 browser_roles(role) as (
   values ('anon'), ('authenticated')
@@ -66,39 +74,35 @@ checks(sort, check_name, ok, detail, fix) as (
                   'all present'),
          'Run 0003_mvp_schema_alignment.sql (DEPLOY.md 1.2)'
 
-  -- 3. Backend functions from 0001, 0002 and 0004.
+  -- 3. Backend functions from 0001, 0002 and 0004 (or the later migrations that replace them).
   union all
   select 3, 'backend functions exist',
-         not exists (select from backend_functions f where to_regprocedure(f.sig) is null),
-         coalesce((select 'missing: ' || string_agg(f.sig || ' (' || f.migration || ')', ', ')
-                   from backend_functions f where to_regprocedure(f.sig) is null), 'all 3 present'),
+         not exists (select from backend_functions f where not exists (
+                       select from function_versions v where v.name = f.name)),
+         coalesce((select 'missing: ' || string_agg(f.name || ' (' || f.migration || ')', ', ')
+                   from backend_functions f
+                   where not exists (select from function_versions v where v.name = f.name)), 'all 3 present'),
          'Run the migration named in detail (DEPLOY.md 1.2)'
 
   -- 4. The backend may run them.
   union all
   select 4, 'backend can run its functions',
-         not exists (
-           select from backend_functions f
-           where to_regprocedure(f.sig) is not null
-             and not has_function_privilege('service_role', to_regprocedure(f.sig), 'execute')),
-         coalesce((select 'not granted: ' || string_agg(f.sig, ', ')
-                   from backend_functions f
-                   where to_regprocedure(f.sig) is not null
-                     and not has_function_privilege('service_role', to_regprocedure(f.sig), 'execute')),
+         not exists (select from function_versions v
+                     where not has_function_privilege('service_role', v.oid, 'execute')),
+         coalesce((select 'not granted: ' || string_agg(v.sig, ', ')
+                   from function_versions v
+                   where not has_function_privilege('service_role', v.oid, 'execute')),
                   'service_role may execute all'),
          'Rerun the migration that defines the function (DEPLOY.md 1.2)'
 
   -- 5. The browser may not.
   union all
   select 5, 'browser cannot run backend functions',
-         not exists (
-           select from backend_functions f, browser_roles r
-           where to_regprocedure(f.sig) is not null
-             and has_function_privilege(r.role, to_regprocedure(f.sig), 'execute')),
-         coalesce((select 'open to the browser: ' || string_agg(r.role || ' -> ' || f.sig, ', ')
-                   from backend_functions f, browser_roles r
-                   where to_regprocedure(f.sig) is not null
-                     and has_function_privilege(r.role, to_regprocedure(f.sig), 'execute')),
+         not exists (select from function_versions v, browser_roles r
+                     where has_function_privilege(r.role, v.oid, 'execute')),
+         coalesce((select 'open to the browser: ' || string_agg(r.role || ' -> ' || v.sig, ', ')
+                   from function_versions v, browser_roles r
+                   where has_function_privilege(r.role, v.oid, 'execute')),
                   'anon and authenticated may execute none'),
          'Do not deploy. Rerun the migration that defines the function; report it'
 

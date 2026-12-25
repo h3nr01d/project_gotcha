@@ -180,7 +180,32 @@ def test_a_function_opened_to_the_browser_fails(connect):
     )
     result = run_check(conn)
     assert failing(result) == {"browser cannot run backend functions"}
-    assert "authenticated -> public.review_employee" in result["browser cannot run backend functions"]["detail"]
+    assert "authenticated -> review_employee(" in result["browser cannot run backend functions"]["detail"]
+
+
+REPLACE_REVIEW_FUNCTION = """
+drop function public.review_employee(uuid, text, text, text, uuid, timestamptz, jsonb, jsonb);
+create function public.review_employee(p_id uuid, p_from text, p_to text, p_reason text, p_note text,
+                                       p_by uuid, p_at timestamptz, p_before jsonb, p_after jsonb)
+returns void language sql as $$ select $$;
+"""
+
+
+def test_a_function_replaced_with_a_new_signature_is_still_checked(connect):
+    """A later migration (0005) replaces review_employee with more arguments: still found, still checked."""
+    conn = connect()
+    finish_setup(conn)
+    conn.execute(REPLACE_REVIEW_FUNCTION)  # Supabase's default grants open it to the browser
+    result = run_check(conn)
+    assert failing(result) == {"browser cannot run backend functions"}
+    detail = result["browser cannot run backend functions"]["detail"]
+    assert "anon -> review_employee(uuid,text,text,text,text," in detail
+
+    conn.execute(
+        "revoke execute on function public.review_employee(uuid, text, text, text, text, uuid, timestamptz, jsonb, "
+        "jsonb) from public, anon, authenticated"
+    )
+    assert failing(run_check(conn)) == set()
 
 
 def test_a_function_the_backend_cannot_run_fails(connect):
