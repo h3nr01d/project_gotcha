@@ -45,6 +45,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-030 | Full account numbers used only inside backend processing | Accepted | 2026-12-07 |
 | DEC-031 | Render as the backend host | Accepted | 2026-12-07 |
 | DEC-032 | Invite-only sign-in | Accepted | 2026-12-07 |
+| DEC-034 | Fixed reason codes for review decisions | Proposed | 2026-12-24 |
 
 ---
 
@@ -322,3 +323,13 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Context:** Q-021, raised by PRO-34. Sign-in already uses `shouldCreateUser: false`, so magic links go only to existing users.
 - **Decision:** sign-in is invite-only. An admin creates or invites users in Supabase and assigns a role in `user_roles`. There is no self-registration.
 - **Consequences:** onboarding a pilot user is a manual admin step. A user without a `user_roles` row can sign in but has no access (FR-042).
+
+### DEC-034 Fixed reason codes for review decisions
+
+- **Date:** 2026-12-24. **Status:** Proposed (needs both founders; Adebare agreed the list on 2026-12-25, PRO-56; waiting on Henry). **Related:** FR-024, FR-061, DEC-033, PRO-53.
+- **Context:** free-text review notes cannot be counted. To measure each rule's precision (FR-061), and to keep labels for any later ML (DEC-033), every decision needs a structured reason.
+- **Decision (proposed):** each decision takes one reason code from a fixed list for its status, as well as the note. A reopen to `OPEN` takes none. The list lives in `backend/app/services/review.py` and migration 0005's check constraint:
+  - `CONFIRMED_GHOST`: `PERSON_DOES_NOT_EXIST`, `LEFT_STILL_PAID`, `DECEASED_STILL_PAID`, `DUPLICATE_EMPLOYEE`, `PAID_TO_OTHERS_ACCOUNT`.
+  - `CLEARED`: `VERIFIED_IN_PERSON`, `CONFIRMED_BY_HR`, `LEGITIMATE_SHARED_ACCOUNT`, `DATA_ERROR_CORRECTED`, `KNOWN_EXCEPTION`.
+  - `ESCALATED`: `NEEDS_HR_CONFIRMATION`, `NEEDS_PHYSICAL_VERIFICATION`, `POSSIBLE_INSIDER_INVOLVEMENT`.
+- **Consequences:** codes hold no personal data, so they can be reported. Adding a code is a deliberate change to both the service and a migration. Decisions made before migration 0005 have no code; its constraint is `not valid` until they are reopened. [ASSUMPTION] the list should be checked with a payroll auditor before a pilot.

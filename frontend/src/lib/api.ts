@@ -6,9 +6,19 @@ import type {
   Employee,
   EmployeeFilters,
   FieldError,
+  Me,
+  NetworkFilters,
+  NetworkGraph,
   Page,
   PageParams,
+  PayeeFilters,
+  PayeeListSummary,
+  ReasonCodes,
+  ReviewEntry,
+  ReviewHistory,
+  ReviewInput,
   Upload,
+  UploadCreated,
 } from "@/lib/api-types";
 import { backendFetch } from "@/lib/backend";
 
@@ -41,7 +51,7 @@ export function errorMessage(err: unknown): string {
   return "Could not reach the server. Check your connection and try again.";
 }
 
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | boolean | undefined>;
 
 function withQuery(path: string, query?: Query): string {
   if (!query) return path;
@@ -108,12 +118,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const enc = encodeURIComponent;
 
+/** The server's attachment filename, reduced to safe characters; a fallback if absent. */
+export function attachmentName(disposition: string | null, uploadId: string): string {
+  const raw = /filename="?([^";]+)"?/i.exec(disposition ?? "")?.[1] ?? "";
+  const safe = raw.replace(/[^\w.-]/g, "_").replace(/^\.+/, "");
+  return safe.toLowerCase().endsWith(".csv") ? safe : `payee-list-${uploadId.slice(0, 8).replace(/[^\w-]/g, "")}.csv`;
+}
+
 export const api = {
-  /** POST /api/uploads (auditor). Never retried. */
-  createUpload(file: File): Promise<Upload> {
+  /** POST /api/uploads (auditor). `payPeriod` is `YYYY-MM-01` (DEC-026). Never retried. */
+  createUpload(file: File, payPeriod: string): Promise<UploadCreated> {
     const form = new FormData();
     form.append("file", file);
-    return request<Upload>("/api/uploads", { method: "POST", body: form });
+    form.append("pay_period", payPeriod);
+    return request<UploadCreated>("/api/uploads", { method: "POST", body: form });
   },
 
   listUploads({ limit = DEFAULT_UPLOAD_PAGE, offset = 0 }: PageParams = {}): Promise<Page<Upload>> {
@@ -136,6 +154,54 @@ export const api = {
 
   getEmployee(employeeId: string): Promise<Employee> {
     return request(`/api/employees/${enc(employeeId)}`);
+  },
+
+  /** Records linked by a shared account or biometric ID, largest groups first (FR-025). */
+  getNetwork(uploadId: string, { include_unflagged, limit }: NetworkFilters = {}): Promise<NetworkGraph> {
+    const query = { include_unflagged: include_unflagged || undefined, limit };
+    return request(withQuery(`/api/uploads/${enc(uploadId)}/network`, query));
+  },
+
+  /** The signed-in user's roles and allowed review changes (PRO-40). */
+  getMe(): Promise<Me> {
+    return request("/api/me");
+  },
+
+  /**
+   * Record a review decision (FR-024). Sent once, never retried: a retry after a lost
+   * response would be refused as stale (409) or could repeat the decision.
+   */
+  reviewEmployee(employeeId: string, body: ReviewInput): Promise<Employee> {
+    return request(`/api/employees/${enc(employeeId)}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  },
+
+  /** The fixed reason codes for each decision (PRO-53), for the review form. */
+  async getReasonCodes(): Promise<ReasonCodes["statuses"]> {
+    return (await request<ReasonCodes>("/api/review/reason-codes")).statuses;
+  },
+
+  /** Every review decision on a case, oldest first, from the audit log (FR-044). */
+  async listReviews(employeeId: string): Promise<ReviewEntry[]> {
+    return (await request<ReviewHistory>(`/api/employees/${enc(employeeId)}/reviews`)).items;
+  },
+
+  /** Approved/blocked counts for the payee list with these filters (FR-026, PRO-54). */
+  getPayeeSummary(uploadId: string, filters: PayeeFilters = {}): Promise<PayeeListSummary> {
+    return request(withQuery(`/api/uploads/${enc(uploadId)}/payee-list`, filters));
+  },
+
+  /**
+   * The payee-list CSV as a file. Sent once, never retried: each download writes an
+   * audit row (FR-044). Accounts in it are masked by the backend (DEC-030).
+   */
+  async downloadPayeeList(uploadId: string, filters: PayeeFilters = {}): Promise<{ blob: Blob; filename: string }> {
+    const res = await backendFetch(withQuery(`/api/uploads/${enc(uploadId)}/payee-list.csv`, filters), {});
+    if (!res.ok) throw await toApiError(res);
+    return { blob: await res.blob(), filename: attachmentName(res.headers.get("Content-Disposition"), uploadId) };
   },
 
   async listBanks(): Promise<Bank[]> {

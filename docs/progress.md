@@ -1,11 +1,32 @@
 # Progress
 
+**Last updated:** 2026-12-25 by Claude (PRO-56 Q-026 and Q-027 answered; DEC-034 agreed by Adebare)
+**Last updated:** 2026-12-22 by Claude (PRO-47 first deploy checklist and database check)
+**Last updated:** 2026-12-22 by Claude (PRO-41 network graph page)
+**Last updated:** 2026-12-25 by Claude (PRO-40 reason-code picker on the review form, after #37)
+**Last updated:** 2026-12-20 by Claude (PRO-40 case review UI and /api/me)
+**Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
+**Last updated:** 2026-12-20 by Claude (PRO-36 upload form)
+**Last updated:** 2026-12-20 by Claude (PRO-36 uploads list pay period)
+**Last updated:** 2026-12-20 by Claude (PRO-37 frontend on the #16 contract)
+**Last updated:** 2026-12-24 by Henry (PRO-53 review reason codes)
+**Last updated:** 2026-12-21 by Claude (PRO-39 network graph endpoint)
+**Last updated:** 2026-12-20 by Claude (PRO-38 review endpoint)
+**Last updated:** 2026-12-20 by Claude (PRO-54 payee-list export endpoint)
+**Last updated:** 2026-12-20 by Claude (api_contract.md and data_model.md match PRs #27 and #28)
+**Last updated:** 2026-12-18 by Claude (PRO-27 migration 0003 schema alignment)
+**Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
+**Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
+**Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
+**Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
 **Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
 **Last updated:** 2026-12-07 by Claude (PRO-47 DEPLOY.md and README)
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (CI runs frontend tests)
+**Last updated:** 2026-12-06 by Claude (PRO-37 results and cases)
+**Last updated:** 2026-12-06 by Claude (PRO-36 uploads list)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
@@ -29,7 +50,7 @@
 | P2 | Detection core | PRO-6 | 🟡 Sample generator built (PRO-25); detection module next | |
 | P3 | Ingestion, jobs and API | PRO-7 | ⬜ Not started | |
 | P4 | Frontend core | PRO-8 | ⬜ Not started | |
-| P5 | Reviews and network graph | PRO-9 | ⬜ Not started | |
+| P5 | Reviews and network graph | PRO-9 | 🟡 In progress | |
 | P6 | Payouts | PRO-10 | ⬜ Deferred from MVP (DEC-029) | |
 | P7 | Deployment and CI | PRO-11 | ⬜ Not started | |
 | P8 | Extended data and rules (Proposed) | – | ⬜ Proposed; starts after P7 (DEC-017) | |
@@ -74,28 +95,35 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] JWT signing mode checked and recorded in README
 
 ### P2 Detection core (PRO-6)
-- [ ] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of
+- [x] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of + `scripts/demo_detection.py` POC (PRO-23, QA-043; PR open)
 - [x] `domain/masking.py` + privacy scan helper `tests/privacy.py` (PRO-24, QA-039; PR open)
 - [x] `scripts/make_sample.py` + labels file (PRO-25, QA-026)
 - [ ] Migration 0002 (rule_config, as_of)
 - [ ] Test suite incl. boundaries, parity, determinism, benchmark
+- [x] Migration 0003: `pay_period`, `source_columns`, `department`, nullable `bank_code`, `estimated_annual_exposure`, `department_breakdown`, `rule_config`, `as_of`, `rules_skipped`, `banks` table; migration tests on real Postgres in CI (PRO-27, QA-047; PR open, stacked on #27). Not yet applied to a Supabase project (PRO-20); `banks` ships empty (seed per DEPLOY.md 1.2); `data_model.md` to update after #16 merges
 
 ### P3 Ingestion, jobs and API (PRO-7)
+- [x] `domain/parsing.py`: size/row caps, aliases, DQ-01–DQ-10, bank lookup (PRO-29, QA-044; PR open, stacked on #24)
 - [x] Auth deps (JWKS/HS256), roles, rate limits (PRO-28, QA-028; PR open)
 - [ ] Parser (size cap, bank mapping, row-number errors, NULLs)
 - [ ] Repository, jobs with lease and recovery
+- [x] `db/repository.py` (Protocol + in-memory), `db/supabase_repository.py`, `services/jobs.py` lease/retry/recovery, migration 0002 `write_analysis_results` (PRO-30, QA-045; PR open, stacked on #25). Supabase side needs the PRO-27 schema (department, pay_period, source_columns, summary columns, nullable bank_code) and is untested against a live project (PRO-20)
 - [ ] Endpoints: uploads, analysis, employees, banks; audit writer
+- [x] `api/uploads.py`, `api/analysis.py`, `api/employees.py`, `api/banks.py`, `services/audit.py`, one error envelope with `error_id`, startup and status-read job recovery (PRO-31, QA-046; PR open, stacked on #26). Follow-ups: rewrite `docs/api_contract.md` open points once #16 merges; frontend client to send `pay_period` and use `department`/exposure shapes (#17, #19); banks table and seed; answer Q-024, Q-025
 - [ ] API tests
 
 ### P4 Frontend core (PRO-8)
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
-- [ ] Upload (correct template), uploads list, results, cases, case detail
-- [ ] Masked CSV export; lint + build pass
+- [ ] Upload (correct template), uploads list, results, cases, case detail (results, cases list, case detail: PRO-37, QA-035, QA-048 on the #16 contract; PR open. Upload form and uploads list: PRO-36, QA-037, QA-049, QA-050, PR open)
+- [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44, QA-052, PR open)
 
 ### P5 Reviews and network graph (PRO-9)
-- [ ] Review endpoint + UI + history
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles confirmed by Q-026 on 2026-12-25)
+- [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41, QA-056, PR open; browser check after PRO-20)
 - [ ] Graph endpoint + React Flow on real data
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)
+- [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41)
 
 ### P6 Payouts (PRO-10)
 - [ ] Deferred from MVP; only revisit for a future sandbox-only phase (DEC-029)
@@ -103,7 +131,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
 - [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
-- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5
+- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5. First deploy checklist, post-deploy feature checks and read-only `supabase/checks/verify_deploy.sql` (migrations 0001–0004 ran, browser lockdown, append-only audit log, banks filled, first admin) added (PRO-47, QA-057; PR open, stacked on #34)
 
 ## Next steps
 
