@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.db.repository import AuditEntry, StoredEmployee, Summary, Upload
 from app.domain.masking import mask_account, mask_accounts_in_text
@@ -192,7 +192,7 @@ class ReviewIn(BaseModel):
     status: ReviewStatus
     expected_status: ReviewStatus
     note: str
-    reason_code: Optional[str] = None  # required for every decision except a reopen (PRO-53)
+    reason_code: Optional[str] = Field(None, max_length=64)  # required for every decision except a reopen (PRO-53)
 
 
 class ReviewEntryOut(BaseModel):

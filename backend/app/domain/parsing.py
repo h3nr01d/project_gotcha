@@ -312,6 +312,10 @@ def parse_payroll(data: bytes, as_of: date, banks: BankDirectory, max_rows: int 
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise UploadRejected([ParseIssue("encoding")]) from None
+    if "\x00" in text:
+        # Python 3.11+ csv accepts NUL, but Postgres text cannot store it: a binary file
+        # would pass here and fail when the rows are saved. Refuse it up front (PRO-32).
+        raise UploadRejected([ParseIssue("malformed_csv")])
 
     reader = csv.reader(io.StringIO(text, newline=""))
     try:

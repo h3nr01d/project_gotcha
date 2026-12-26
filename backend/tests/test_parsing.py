@@ -309,6 +309,8 @@ def test_size_cap_stops_streaming_one_byte_over():
         (b"\n\n", "empty"),
         ((HEADER + "\n").encode(), "no_rows"),
         (HEADER.encode("utf-8") + b"\nEMP-1,Caf\xe9,Works,1,9900001234,Example Bank,,,\n", "encoding"),
+        # NUL is valid UTF-8 and Python 3.11+ csv accepts it, but Postgres text cannot hold it (PRO-32)
+        (HEADER.encode("utf-8") + b"\nEMP-1,Te\x00st,Works,1,9900001234,Example Bank,,,\n", "malformed_csv"),
     ],
 )
 def test_unusable_files(data, code):

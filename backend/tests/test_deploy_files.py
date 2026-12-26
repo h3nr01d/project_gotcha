@@ -116,6 +116,8 @@ def test_dockerfile_bakes_in_no_secrets():
 def test_dockerfile_starts_the_app():
     cmd = [i for i in dockerfile_instructions() if i.startswith("CMD ")]
     assert len(cmd) == 1 and "uvicorn app.main:app" in cmd[0] and "${PORT}" in cmd[0]
+    # uvicorn's access log prints query strings; the app's own request log does not (PRO-32, NFR-003)
+    assert "--no-access-log" in cmd[0]
 
 
 def test_dockerignore_excludes_secrets_and_dev_files():

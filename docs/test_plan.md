@@ -57,6 +57,7 @@ Every in-scope Must requirement in `requirements.csv` needs at least one test na
 | FR-041, FR-042, NFR-001 | Valid, expired, wrong-aud and wrong-key tokens; role checks; revocation within 60 s |
 | NFR-002, NFR-005 | Anon key denied on all tables; UPDATE/DELETE/TRUNCATE audit_log fails |
 | NFR-011 | 6th upload in a minute returns 429 |
+| NFR-001, NFR-003, NFR-004, FR-044 | Sweeps over every route, built from `app.routes` (`tests/test_api_sweeps.py`): role matrix; no unmasked account in any response, error or log line; one audit row per write; malformed uploads refused |
 
 ## 4. Test data
 
