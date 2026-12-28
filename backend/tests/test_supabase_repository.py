@@ -421,7 +421,9 @@ def test_review_employee_calls_the_transactional_rpc(returned, applied):
         {"review_status": "OPEN", "review_note": None},
         {"review_status": "CLEARED", "review_note": "ok", "reviewed_at": NOW.isoformat()},
     )
-    result = repo(client).review_employee(EMPLOYEE_ID, "OPEN", "CLEARED", "ok", "approver-1", NOW, entry)
+    result = repo(client).review_employee(
+        EMPLOYEE_ID, "OPEN", "CLEARED", "VERIFIED_IN_PERSON", "ok", "approver-1", NOW, entry
+    )
     assert result is applied
     [q] = client.log
     assert q.target == "rpc:review_employee"
@@ -429,6 +431,7 @@ def test_review_employee_calls_the_transactional_rpc(returned, applied):
         "p_employee_id": EMPLOYEE_ID,
         "p_expected": "OPEN",
         "p_status": "CLEARED",
+        "p_reason": "VERIFIED_IN_PERSON",
         "p_note": "ok",
         "p_reviewer": "approver-1",
         "p_reviewed_at": NOW.isoformat(),

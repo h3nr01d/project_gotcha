@@ -14,7 +14,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.common import CurrentUser, get_repository, not_found, read_access
-from app.api.schemas import EmployeeOut, EmployeePage, ReviewEntryOut, ReviewHistory, ReviewIn
+from app.api.schemas import (
+    EmployeeOut,
+    EmployeePage,
+    ReasonCodeOut,
+    ReasonCodesOut,
+    ReviewEntryOut,
+    ReviewHistory,
+    ReviewIn,
+)
 from app.api.uploads import load_upload
 from app.db.repository import MAX_PAGE, EmployeeQuery, Repository, StoredEmployee, utc_now
 from app.deps import require_role
@@ -82,8 +90,19 @@ def _load(repo: Repository, employee_id: UUID) -> StoredEmployee:
     return employee
 
 
-def _invalid_note(message: str) -> HTTPException:
-    return HTTPException(status_code=422, detail=[{"loc": ["body", "note"], "msg": message, "type": "value_error"}])
+def _invalid(field: str, message: str) -> HTTPException:
+    return HTTPException(status_code=422, detail=[{"loc": ["body", field], "msg": message, "type": "value_error"}])
+
+
+@router.get("/api/review/reason-codes", response_model=ReasonCodesOut)
+def reason_codes(user: CurrentUser = Depends(read_access)):
+    """The fixed reason codes for each review decision (PRO-53), for the review form."""
+    return ReasonCodesOut(
+        statuses={
+            status: [ReasonCodeOut(code=code, label=label) for code, label in codes]
+            for status, codes in review.REASON_CODES.items()
+        }
+    )
 
 
 @router.patch("/api/employees/{employee_id}/review", response_model=EmployeeOut)
@@ -97,7 +116,10 @@ def review_employee(
     try:
         note = review.clean_note(body.note)
     except ValueError as exc:
-        raise _invalid_note(str(exc)) from None
+        raise _invalid("note", str(exc)) from None
+    reason_problem = review.check_reason(body.status, body.reason_code)
+    if reason_problem:
+        raise _invalid("reason_code", reason_problem)
 
     employee = _load(repo, employee_id)
     if employee.review_status != body.expected_status:
@@ -112,10 +134,21 @@ def review_employee(
         target_type="employee",
         target_id=employee.id,
         actor_id=user.id,
-        before={"review_status": employee.review_status, "review_note": employee.review_note},
-        after={"review_status": body.status, "review_note": note, "reviewed_at": reviewed_at.isoformat()},
+        before={
+            "review_status": employee.review_status,
+            "review_reason": employee.review_reason,
+            "review_note": employee.review_note,
+        },
+        after={
+            "review_status": body.status,
+            "review_reason": body.reason_code,
+            "review_note": note,
+            "reviewed_at": reviewed_at.isoformat(),
+        },
     )
-    applied = repo.review_employee(employee.id, employee.review_status, body.status, note, user.id, reviewed_at, entry)
+    applied = repo.review_employee(
+        employee.id, employee.review_status, body.status, body.reason_code, note, user.id, reviewed_at, entry
+    )
     if not applied:  # changed between the read and the write
         raise HTTPException(status_code=409, detail="The case was changed by someone else; reload it and try again")
     return EmployeeOut.of(_load(repo, employee_id))

@@ -75,6 +75,7 @@ class StoredEmployee:
     review_note: Optional[str] = None
     reviewed_by: Optional[str] = None
     reviewed_at: Optional[datetime] = None
+    review_reason: Optional[str] = None  # PRO-53 reason code; None while OPEN
 
 
 @dataclass(frozen=True)
@@ -195,6 +196,7 @@ class Repository(Protocol):
         employee_id: str,
         expected: str,
         status: str,
+        reason_code: Optional[str],
         note: str,
         reviewer_id: str,
         reviewed_at: datetime,
@@ -381,7 +383,9 @@ class InMemoryRepository:
     def _append_audit_locked(self, entry: AuditEntry) -> None:
         self._state.audit.append(replace(copy.deepcopy(entry), created_at=entry.created_at or self._clock()))
 
-    def review_employee(self, employee_id, expected, status, note, reviewer_id, reviewed_at, audit) -> bool:
+    def review_employee(
+        self, employee_id, expected, status, reason_code, note, reviewer_id, reviewed_at, audit
+    ) -> bool:
         with self._lock:
             for rows in self._state.employees.values():
                 for i, e in enumerate(rows):
@@ -390,7 +394,12 @@ class InMemoryRepository:
                     if e.review_status != expected:
                         return False
                     rows[i] = replace(
-                        e, review_status=status, review_note=note, reviewed_by=reviewer_id, reviewed_at=reviewed_at
+                        e,
+                        review_status=status,
+                        review_reason=reason_code,
+                        review_note=note,
+                        reviewed_by=reviewer_id,
+                        reviewed_at=reviewed_at,
                     )
                     self._append_audit_locked(audit)
                     return True

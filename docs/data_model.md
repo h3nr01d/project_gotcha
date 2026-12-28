@@ -67,6 +67,7 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | rules | text[] | triggered rule codes |
 | review_status | text | `OPEN` (default), `CONFIRMED_GHOST`, `CLEARED`, `ESCALATED` |
 | review_note, reviewed_by, reviewed_at | | set by FR-024 through `review_employee()`; the note is required and stored with account numbers masked |
+| review_reason | text | reason code for the decision (PRO-53; DEC-034 Proposed); null while `OPEN`; a check constraint ties each code to its status (0005) |
 
 Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id, review_status), and a GIN index on `rules` for the rule filter (0003).
 
@@ -123,7 +124,7 @@ id identity, actor_id (null = system or webhook), action, target_type, target_id
 
 Atomically sets the upload to `processing`, increments attempts and sets the lease. It succeeds only if the upload is queued, or processing with an expired lease, and attempts are below the maximum. Execute rights: service role only.
 
-### Function: review_employee(employee_id, expected, status, note, reviewer, reviewed_at, audit_before, audit_after) (0004)
+### Function: review_employee(employee_id, expected, status, reason, note, reviewer, reviewed_at, audit_before, audit_after) (0005, replacing 0004)
 
 Sets the review fields only if `review_status` is still `expected`, and inserts the `employee.reviewed` audit row in the same transaction. Returns false, writing nothing, when the status has changed, so two reviewers cannot overwrite each other. The backend checks who may make the change (FR-024, DEC-027). Execute rights: service role only.
 

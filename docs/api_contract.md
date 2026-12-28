@@ -231,6 +231,7 @@ Response example for `?classification=REVIEW_REQUIRED&rule=SHARED_ACCOUNT&review
       "rules": ["SHARED_ACCOUNT"],
       "review_status": "OPEN",
       "review_note": null,
+      "review_reason": null,
       "reviewed_by": null,
       "reviewed_at": null
     }
@@ -277,6 +278,7 @@ Response example:
   "rules": ["SHARED_ACCOUNT"],
   "review_status": "OPEN",
   "review_note": null,
+  "review_reason": null,
   "reviewed_by": null,
   "reviewed_at": null
 }
@@ -292,13 +294,21 @@ Response example:
 {
   "status": "CLEARED",
   "expected_status": "OPEN",
+  "reason_code": "VERIFIED_IN_PERSON",
   "note": "Verified in person"
 }
 ```
 
 - `status`: the new review status: `OPEN`, `CLEARED`, `CONFIRMED_GHOST` or `ESCALATED`.
 - `expected_status`: the status the reviewer saw. If the case has changed since, the request returns `409` and changes nothing, so a stale screen cannot overwrite someone else's decision.
+- `reason_code`: required for `CLEARED`, `CONFIRMED_GHOST` and `ESCALATED`, and must be one of that status's codes (PRO-53). A reopen (to `OPEN`) takes none. A missing, mismatched or unknown code returns `422` with `loc: ["body", "reason_code"]`. [ASSUMPTION] the list below is Proposed (DEC-034) until both founders agree it; `GET /api/review/reason-codes` returns it with labels for the review form.
 - `note`: required, 1 to 2,000 characters after trimming (FR-024). Account numbers in it are masked before it is stored (NFR-003).
+
+| Status | Reason codes |
+|---|---|
+| `CONFIRMED_GHOST` | `PERSON_DOES_NOT_EXIST`, `LEFT_STILL_PAID`, `DECEASED_STILL_PAID`, `DUPLICATE_EMPLOYEE`, `PAID_TO_OTHERS_ACCOUNT` |
+| `CLEARED` | `VERIFIED_IN_PERSON`, `CONFIRMED_BY_HR`, `LEGITIMATE_SHARED_ACCOUNT`, `DATA_ERROR_CORRECTED`, `KNOWN_EXCEPTION` |
+| `ESCALATED` | `NEEDS_HR_CONFIRMATION`, `NEEDS_PHYSICAL_VERIFICATION`, `POSSIBLE_INSIDER_INVOLVEMENT` |
 
 [ASSUMPTION] Who may make which change (Q-026; `backend/app/services/review.py`):
 
@@ -310,7 +320,23 @@ Response example:
 
 Any other change, including to the same status, returns `409`; a decided case must be reopened first. The wrong role returns `403`. Escalated cases reach approvers through the `review_status=ESCALATED` filter on the employee list (DEC-027: in-app status only).
 
-The status change and its `employee.reviewed` audit row are written in one database transaction (migration 0004). The audit row holds `before` (`review_status`, `review_note`) and `after` (`review_status`, `review_note`, `reviewed_at`). Response: `200 OK`, the updated employee object. Errors: `404` unknown employee, `409` stale or not allowed, `422` invalid body or note.
+The status change and its `employee.reviewed` audit row are written in one database transaction (migration 0005, replacing 0004's function). The audit row holds `before` (`review_status`, `review_reason`, `review_note`) and `after` (`review_status`, `review_reason`, `review_note`, `reviewed_at`). The employee object carries `review_reason` (null while `OPEN`). Response: `200 OK`, the updated employee object. Errors: `404` unknown employee, `409` stale or not allowed, `422` invalid body, note or reason code.
+
+### Review reason codes
+
+`GET /api/review/reason-codes` — bearer token; `auditor`, `approver` or `admin`. The fixed list above, for the review form's dropdown (PRO-53):
+
+```json
+{
+  "statuses": {
+    "CLEARED": [{"code": "VERIFIED_IN_PERSON", "label": "Verified in person"}],
+    "CONFIRMED_GHOST": [{"code": "PERSON_DOES_NOT_EXIST", "label": "Person does not exist"}],
+    "ESCALATED": [{"code": "NEEDS_HR_CONFIRMATION", "label": "Needs HR confirmation"}]
+  }
+}
+```
+
+(Shortened: each status lists every code in the table above.)
 
 ### Review history
 
@@ -322,6 +348,7 @@ The status change and its `employee.reviewed` audit row are written in one datab
     {
       "from_status": "OPEN",
       "to_status": "ESCALATED",
+      "reason_code": "NEEDS_HR_CONFIRMATION",
       "note": "Needs HR confirmation",
       "reviewed_by": "44444444-4444-4444-8444-444444444444",
       "reviewed_at": "2026-12-06T12:05:00Z"

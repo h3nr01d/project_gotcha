@@ -10,7 +10,9 @@
 | CLEARED, CONFIRMED_GHOST, ESCALATED | OPEN (reopen) | approver |
 
 Any other change (for example CLEARED straight to CONFIRMED_GHOST) must reopen first.
-Every change needs a note (FR-024). Notes are free text, so account numbers in them are
+Every decision also needs a reason code from a fixed list for its status (PRO-53); a
+reopen (back to OPEN) takes none. [ASSUMPTION] the list is Proposed (DEC-034) until
+both founders agree it. Every change needs a note (FR-024). Notes are free text, so account numbers in them are
 masked before they are stored (NFR-003).
 """
 
@@ -40,6 +42,32 @@ TRANSITIONS: Dict[Tuple[str, str], FrozenSet[str]] = {
 
 REVIEW_ROLES = frozenset().union(*TRANSITIONS.values())
 
+# Reason codes per decision (PRO-53, DEC-034 Proposed). Codes hold no personal data, so
+# they are safe to count and report (FR-061). Keep this list and migration 0005's check
+# constraint in step.
+REASON_CODES: Dict[str, Tuple[Tuple[str, str], ...]] = {
+    "CONFIRMED_GHOST": (
+        ("PERSON_DOES_NOT_EXIST", "Person does not exist"),
+        ("LEFT_STILL_PAID", "Left or retired but still paid"),
+        ("DECEASED_STILL_PAID", "Deceased but still paid"),
+        ("DUPLICATE_EMPLOYEE", "Duplicate of another employee"),
+        ("PAID_TO_OTHERS_ACCOUNT", "Salary paid into someone else's account"),
+    ),
+    "CLEARED": (
+        ("VERIFIED_IN_PERSON", "Verified in person"),
+        ("CONFIRMED_BY_HR", "Confirmed by HR records"),
+        ("LEGITIMATE_SHARED_ACCOUNT", "Legitimate shared account"),
+        ("DATA_ERROR_CORRECTED", "Data entry error, corrected"),
+        ("KNOWN_EXCEPTION", "Known exception (for example approved leave)"),
+    ),
+    "ESCALATED": (
+        ("NEEDS_HR_CONFIRMATION", "Needs HR confirmation"),
+        ("NEEDS_PHYSICAL_VERIFICATION", "Needs physical verification"),
+        ("POSSIBLE_INSIDER_INVOLVEMENT", "Possible insider involvement"),
+    ),
+}
+ALL_REASON_CODES = frozenset(code for codes in REASON_CODES.values() for code, _ in codes)
+
 
 @dataclass(frozen=True)
 class Refusal:
@@ -57,6 +85,18 @@ def check(current: str, target: str, roles: FrozenSet[str]) -> Optional[Refusal]
     if not roles & allowed:
         who = " or ".join(sorted(allowed))
         return Refusal(403, f"Only an {who} can change a case from {current} to {target}")
+    return None
+
+
+def check_reason(target: str, reason_code: Optional[str]) -> Optional[str]:
+    """None when `reason_code` fits `target`; otherwise the 422 message (PRO-53)."""
+    allowed = [code for code, _ in REASON_CODES.get(target, ())]
+    if not allowed:
+        return None if reason_code is None else f"A change to {target} takes no reason code"
+    if reason_code is None:
+        return f"A reason code is required for {target}"
+    if reason_code not in allowed:
+        return f"{reason_code} is not a reason code for {target}"
     return None
 
 
