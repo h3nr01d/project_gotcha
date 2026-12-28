@@ -19,10 +19,10 @@ import threading
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
-from typing import Callable, Dict, FrozenSet, List, Optional, Protocol, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Protocol, Sequence, Tuple
 
 from app.domain.detection import EmployeeResult, PayrollRecord
-from app.domain.parsing import EmployeeRow
+from app.domain.parsing import Bank, EmployeeRow
 
 MAX_PAGE = 500  # NFR-008
 RETRIES_EXHAUSTED = "Analysis did not finish after retries"
@@ -71,6 +71,10 @@ class StoredEmployee:
     red_flags: Tuple[Dict[str, str], ...] = ()
     rules: Tuple[str, ...] = ()
     review_status: str = "OPEN"
+    id: Optional[str] = None  # employees.id (uuid), set once stored
+    review_note: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,18 @@ class Summary:
     data: Dict  # detection summary (docs/api_contract.md)
     analysis_duration_seconds: float
     processed_at: datetime
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    """One append-only audit_log row (FR-044). `before`/`after` hold changed fields only, masked."""
+
+    action: str
+    target_type: str
+    target_id: Optional[str] = None
+    actor_id: Optional[str] = None  # None = system
+    before: Optional[Dict[str, Any]] = None
+    after: Optional[Dict[str, Any]] = None
 
 
 # --- Interface ---------------------------------------------------------------------------------
@@ -163,6 +179,13 @@ class Repository(Protocol):
 
     def list_employees(self, upload_id: str, query: EmployeeQuery) -> Page: ...
 
+    def get_employee(self, employee_id: str) -> Optional[StoredEmployee]: ...
+
+    def list_banks(self) -> List[Bank]:
+        """Every bank in the bank table, active or not (the parser warns on inactive ones)."""
+
+    def append_audit(self, entry: AuditEntry) -> None: ...
+
 
 # --- In-memory implementation -------------------------------------------------------------------
 
@@ -172,15 +195,17 @@ class _State:
     uploads: Dict[str, Upload] = field(default_factory=dict)
     employees: Dict[str, List[StoredEmployee]] = field(default_factory=dict)
     summaries: Dict[str, Summary] = field(default_factory=dict)
+    audit: List[AuditEntry] = field(default_factory=list)
 
 
 class InMemoryRepository:
     """Thread-safe, single-process stand-in with the database's semantics."""
 
-    def __init__(self, clock: Clock = utc_now) -> None:
+    def __init__(self, clock: Clock = utc_now, banks: Sequence[Bank] = ()) -> None:
         self._clock = clock
         self._lock = threading.Lock()
         self._state = _State()
+        self._banks = list(banks)
         self.write_calls = 0  # how many result chunks were written (for tests)
 
     # uploads
@@ -197,7 +222,7 @@ class InMemoryRepository:
         )
         with self._lock:
             self._state.uploads[upload.id] = upload
-            self._state.employees[upload.id] = [StoredEmployee(upload.id, r) for r in rows]
+            self._state.employees[upload.id] = [StoredEmployee(upload.id, r, id=str(uuid.uuid4())) for r in rows]
         return upload
 
     def get_upload(self, upload_id: str) -> Optional[Upload]:
@@ -308,6 +333,28 @@ class InMemoryRepository:
             limit=query.limit,
             offset=query.offset,
         )
+
+    def get_employee(self, employee_id: str) -> Optional[StoredEmployee]:
+        with self._lock:
+            for rows in self._state.employees.values():
+                for e in rows:
+                    if e.id == employee_id:
+                        return e
+        return None
+
+    # reference data and audit
+
+    def list_banks(self) -> List[Bank]:
+        return list(self._banks)
+
+    def append_audit(self, entry: AuditEntry) -> None:
+        with self._lock:
+            self._state.audit.append(copy.deepcopy(entry))
+
+    @property
+    def audit_log(self) -> List[AuditEntry]:
+        with self._lock:
+            return list(self._state.audit)
 
     # summaries
 

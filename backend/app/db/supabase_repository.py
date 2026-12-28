@@ -10,6 +10,9 @@ migration for those is PRO-27. Columns this module expects beyond 0001:
   (unresolved banks are accepted with a warning, FR-003)
 - analysis_results: `estimated_annual_exposure jsonb`, `department_breakdown jsonb`,
   `rules_skipped text[]`, `rule_config jsonb`, `as_of date` (NFR-019, FR-013)
+- banks: `code text primary key, name text not null, active boolean not null
+  default true, aliases text[] not null default '{}'` (DATA-009, DEC-026)
+  [ASSUMPTION] column names until the banks-table migration lands (Q-025)
 
 Not yet exercised against a live project (no Supabase project yet, PRO-20); the
 tests check the queries it sends with a recording client.
@@ -22,6 +25,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from app.db.repository import (
     RETRIES_EXHAUSTED,
+    AuditEntry,
     Clock,
     EmployeeQuery,
     Page,
@@ -31,14 +35,15 @@ from app.db.repository import (
     utc_now,
 )
 from app.domain.detection import EmployeeResult, PayrollRecord
-from app.domain.parsing import EmployeeRow
+from app.domain.parsing import Bank, EmployeeRow
 
 INSERT_CHUNK = 500
 READ_PAGE = 1000  # PostgREST's default max rows per request
 
 EMPLOYEE_COLUMNS = (
-    "row_number,employee_ref,name,department,salary,bank_account,bank_name,bank_code,"
-    "biometric_id,attendance_rate,employment_date,fraud_score,classification,red_flags,rules,review_status"
+    "id,upload_id,row_number,employee_ref,name,department,salary,bank_account,bank_name,bank_code,"
+    "biometric_id,attendance_rate,employment_date,fraud_score,classification,red_flags,rules,"
+    "review_status,review_note,reviewed_by,reviewed_at"
 )
 RECORD_COLUMNS = (
     "row_number,employee_ref,department,salary,bank_account,bank_code,bank_name,"
@@ -99,6 +104,22 @@ def _employee_row(row: Dict) -> EmployeeRow:
         biometric_id=row.get("biometric_id"),
         attendance_rate=_num(row.get("attendance_rate")),
         employment_date=_d(row.get("employment_date")),
+    )
+
+
+def _stored(r: Dict) -> StoredEmployee:
+    return StoredEmployee(
+        upload_id=r["upload_id"],
+        row=_employee_row(r),
+        fraud_score=None if r.get("fraud_score") is None else int(float(r["fraud_score"])),
+        classification=r.get("classification"),
+        red_flags=tuple(r.get("red_flags") or ()),
+        rules=tuple(r.get("rules") or ()),
+        review_status=r.get("review_status") or "OPEN",
+        id=r["id"],
+        review_note=r.get("review_note"),
+        reviewed_by=r.get("reviewed_by"),
+        reviewed_at=_dt(r.get("reviewed_at")),
     )
 
 
@@ -296,19 +317,38 @@ class SupabaseRepository:
         if query.sort_by != "row_number":
             q = q.order("row_number")
         res = q.range(query.offset, query.offset + query.limit - 1).execute()
-        items = tuple(
-            StoredEmployee(
-                upload_id=upload_id,
-                row=_employee_row(r),
-                fraud_score=None if r.get("fraud_score") is None else int(float(r["fraud_score"])),
-                classification=r.get("classification"),
-                red_flags=tuple(r.get("red_flags") or ()),
-                rules=tuple(r.get("rules") or ()),
-                review_status=r.get("review_status") or "OPEN",
-            )
-            for r in res.data
-        )
+        items = tuple(_stored(r) for r in res.data)
         return Page(items=items, total=res.count or 0, limit=query.limit, offset=query.offset)
+
+    def get_employee(self, employee_id: str) -> Optional[StoredEmployee]:
+        data = self._db.table("employees").select(EMPLOYEE_COLUMNS).eq("id", employee_id).limit(1).execute().data
+        return _stored(data[0]) if data else None
+
+    # --- reference data and audit ----------------------------------------------------------
+
+    def list_banks(self) -> List[Bank]:
+        data = self._db.table("banks").select("code,name,active,aliases").order("name").execute().data
+        return [
+            Bank(
+                code=r["code"],
+                name=r["name"],
+                active=bool(r.get("active", True)),
+                aliases=tuple(r.get("aliases") or ()),
+            )
+            for r in data
+        ]
+
+    def append_audit(self, entry: AuditEntry) -> None:
+        self._db.table("audit_log").insert(
+            {
+                "actor_id": entry.actor_id,
+                "action": entry.action,
+                "target_type": entry.target_type,
+                "target_id": entry.target_id,
+                "before": entry.before,
+                "after": entry.after,
+            }
+        ).execute()
 
     # --- summaries ---------------------------------------------------------------------------
 
