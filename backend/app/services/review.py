@@ -1,6 +1,6 @@
 """Who may change a case's review status, and to what (PRO-38; FR-024, DEC-027).
 
-[ASSUMPTION] Q-026: the roles below are not confirmed. They follow FR-024 and DEC-027
+Q-026 (answered 2026-12-25): the roles below are confirmed as built. They follow FR-024 and DEC-027
 (escalated cases go to an approver) and keep `admin` to user administration:
 
 | From | To | Who |

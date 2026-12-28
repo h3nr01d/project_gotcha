@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-25 by Claude (PRO-56 Q-026 and Q-027 answered; DEC-034 agreed by Adebare)
 **Last updated:** 2026-12-22 by Claude (PRO-47 first deploy checklist and database check)
 **Last updated:** 2026-12-22 by Claude (PRO-41 network graph page)
 **Last updated:** 2026-12-25 by Claude (PRO-40 reason-code picker on the review form, after #37)
@@ -118,7 +119,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44, QA-052, PR open)
 
 ### P5 Reviews and network graph (PRO-9)
-- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles wait on Q-026)
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles confirmed by Q-026 on 2026-12-25)
 - [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41, QA-056, PR open; browser check after PRO-20)
 - [ ] Graph endpoint + React Flow on real data
 - [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)

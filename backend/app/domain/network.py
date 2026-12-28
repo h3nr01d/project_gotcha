@@ -8,7 +8,7 @@ Pure and deterministic: the same records give the same graph, ids and order.
   biometric IDs normalised with placeholders ignored as in DR-002.
 - A link needs two or more employees. Connected groups are numbered 1..N, largest first.
 - By default only groups with at least one flagged record are kept, with all their members
-  [ASSUMPTION, Q-027]. `include_unflagged` keeps every shared group (e.g. pairs DR-004 ignores).
+  (Q-027, confirmed 2026-12-25). `include_unflagged` keeps every shared group (e.g. pairs DR-004 ignores).
 - Accounts appear masked (`******1234`, NFR-003, DEC-030). Biometric values and names are
   never output. Node ids are positional (`acc-1`, `bio-1`), so they carry no value either.
 """
