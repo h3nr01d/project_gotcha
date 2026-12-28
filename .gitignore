@@ -34,6 +34,8 @@ supabase/.branches/
 # OS / editors
 .DS_Store
 Thumbs.db
+~$*
+.~lock.*#
 .idea/
 *.swp
 
