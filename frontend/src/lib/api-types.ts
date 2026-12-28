@@ -129,7 +129,7 @@ export interface ReviewInput {
   note: string;
 }
 
-/** One fixed reason a reviewer can give (PRO-53, DEC-034 Proposed). */
+/** One fixed reason a reviewer can give (PRO-53, DEC-034). */
 export interface ReasonCode {
   code: string;
   label: string;

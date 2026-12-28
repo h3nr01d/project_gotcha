@@ -45,7 +45,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-030 | Full account numbers used only inside backend processing | Accepted | 2026-12-07 |
 | DEC-031 | Render as the backend host | Accepted | 2026-12-07 |
 | DEC-032 | Invite-only sign-in | Accepted | 2026-12-07 |
-| DEC-034 | Fixed reason codes for review decisions | Proposed | 2026-12-24 |
+| DEC-034 | Fixed reason codes for review decisions | Accepted | 2026-12-28 |
 
 ---
 
@@ -326,9 +326,9 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 
 ### DEC-034 Fixed reason codes for review decisions
 
-- **Date:** 2026-12-24. **Status:** Proposed (needs both founders; Adebare agreed the list on 2026-12-25, PRO-56; waiting on Henry). **Related:** FR-024, FR-061, DEC-033, PRO-53.
+- **Date:** 2026-12-24. **Status:** Accepted (Adebare agreed the list on 2026-12-25, PRO-56; Henry on 2026-12-28). **Related:** FR-024, FR-061, DEC-033, PRO-53.
 - **Context:** free-text review notes cannot be counted. To measure each rule's precision (FR-061), and to keep labels for any later ML (DEC-033), every decision needs a structured reason.
-- **Decision (proposed):** each decision takes one reason code from a fixed list for its status, as well as the note. A reopen to `OPEN` takes none. The list lives in `backend/app/services/review.py` and migration 0005's check constraint:
+- **Decision:** each decision takes one reason code from a fixed list for its status, as well as the note. A reopen to `OPEN` takes none. The list lives in `backend/app/services/review.py` and migration 0005's check constraint:
   - `CONFIRMED_GHOST`: `PERSON_DOES_NOT_EXIST`, `LEFT_STILL_PAID`, `DECEASED_STILL_PAID`, `DUPLICATE_EMPLOYEE`, `PAID_TO_OTHERS_ACCOUNT`.
   - `CLEARED`: `VERIFIED_IN_PERSON`, `CONFIRMED_BY_HR`, `LEGITIMATE_SHARED_ACCOUNT`, `DATA_ERROR_CORRECTED`, `KNOWN_EXCEPTION`.
   - `ESCALATED`: `NEEDS_HR_CONFIRMATION`, `NEEDS_PHYSICAL_VERIFICATION`, `POSSIBLE_INSIDER_INVOLVEMENT`.

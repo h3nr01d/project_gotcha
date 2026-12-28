@@ -2,6 +2,7 @@
 
 **Last updated:** 2026-12-27 by Claude (PRO-48 end-to-end check script, ready for the deployed stack)
 **Last updated:** 2026-12-26 by Claude (PRO-32 API sweeps over every route; three log/echo leaks and NUL uploads fixed)
+**Last updated:** 2026-12-28 by Claude (PRO-53 DEC-034 reason codes agreed by both founders)
 **Last updated:** 2026-12-25 by Claude (PRO-56 Q-026 and Q-027 answered; DEC-034 agreed by Adebare)
 **Last updated:** 2026-12-22 by Claude (PRO-47 first deploy checklist and database check)
 **Last updated:** 2026-12-22 by Claude (PRO-41 network graph page)
@@ -20,6 +21,7 @@
 **Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
 **Last updated:** 2026-12-18 by Claude (PRO-30 repository and job runner)
 **Last updated:** 2026-12-18 by Claude (PRO-29 CSV parser)
+**Last updated:** 2026-12-24 by Henry (PRO-26 detection test suite and benchmark)
 **Last updated:** 2026-12-18 by Claude (PRO-23 detection module and POC)
 **Last updated:** 2026-12-07 by Henry (PRO-52 review fixes: superseded decisions, FR-035, pay_period, Q-021)
 **Last updated:** 2026-12-06 by Henry (PRO-52 founders' answers)
