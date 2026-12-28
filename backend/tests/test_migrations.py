@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from app.db import supabase_repository as sr
+from app.domain.parsing import Bank, BankDirectory, _bank_key
 
 DATABASE_URL = os.environ.get("GOTCHA_TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="GOTCHA_TEST_DATABASE_URL not set")
@@ -346,3 +347,36 @@ def test_upgrade_keeps_existing_rows():
     finally:
         with psycopg.connect(DATABASE_URL, autocommit=True) as admin:
             admin.execute(f'drop database if exists "{name}" with (force)')
+
+
+# --- Bank list seed (DATA-009, DEC-026) ----------------------------------------------------------
+
+
+def test_bank_seed_loads_twice_and_resolves_payroll_spellings(db):
+    seed = (MIGRATIONS[0].parent.parent / "seed" / "banks.sql").read_text()
+    with db.transaction(force_rollback=True):
+        db.execute("delete from public.banks")
+        run_sql(db, seed)
+        run_sql(db, seed)
+        rows = db.execute("select code, name, active, aliases from public.banks").fetchall()
+
+    banks = [Bank(code, name, active, tuple(aliases)) for code, name, active, aliases in rows]
+    assert len(banks) == 32
+    # No spelling may point at two banks.
+    keys = [key for b in banks for key in {_bank_key(n) for n in (b.name, *b.aliases)}]
+    assert len(keys) == len(set(keys))
+
+    directory = BankDirectory(banks)
+    for spelling, code in {
+        "GTBank": "058",
+        "Guaranty Trust Bank Plc": "058",
+        "First Bank Nigeria Limited": "011",
+        "United Bank For Africa Plc": "033",
+        "FCMB": "214",
+        "Union Bank of Nigeria Plc": "032",
+        "Unity  Bank Plc": "215",
+        "Access": "044",
+        "Sterling": "232",
+        "Premium Trust Bank": "105",
+    }.items():
+        assert directory.resolve(None, spelling) is directory.resolve(code, None) is not None, spelling

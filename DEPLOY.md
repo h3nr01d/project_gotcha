@@ -89,7 +89,7 @@ Fill in this table as you go; later steps refer to it.
 
 Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_results`, `banks`, `payout_previews`, `payouts` and `audit_log`.
 
-4. Fill the bank list. `banks` starts empty; until it is filled, every uploaded row gets an "unknown bank" warning and the bank list in the app is empty. Take the codes and names from a current CBN/NIBSS list (DEC-026); do not copy them from sample data. For each bank, run:
+4. Fill the bank list. `banks` starts empty; until it is filled, every uploaded row gets an "unknown bank" warning and the bank list in the app is empty. Open a new query, paste the whole of `supabase/seed/banks.sql` and choose **Run**. It should return `32`. The file's header gives the source of each code. **[ASSUMPTION]** 17 codes come from the CBN's own table and 15 from third-party lists that agree; get them confirmed by the CBN, NIBSS or a bank before a pilot (Q-028). To add a bank it leaves out, run:
 
    ```sql
    insert into public.banks (code, name, aliases)
