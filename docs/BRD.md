@@ -522,7 +522,7 @@ Only 168 distinct names occur across 10,000 rows, so the data cannot support nam
 | ID | Area | Requirement | Description | Priority | Phase | Status |
 |---|---|---|---|---|---|---|
 | NFR-001 | Security | Authenticated API | All MVP endpoints except / and /api/health require a valid user token; CORS limited to ALLOWED_ORIGINS. Any future signed payout webhook is outside the MVP. | Must | P3 | Done |
-| NFR-002 | Security | Least-privilege database access | RLS enabled on all tables with no browser-role grants; only the backend (service role) reads data. | Must | P1 | In Progress |
+| NFR-002 | Security | Least-privilege database access | RLS enabled on all tables with no browser-role grants; only the backend (service role) reads data. | Must | P1 | Done |
 | NFR-003 | Privacy | Mask bank account numbers | Full account numbers are used only by backend processing; UI, API responses, exports, logs and audit records show ******1234. | Must | P2 | Done |
 | NFR-004 | Privacy | No personal data in logs or errors | Logs and error responses contain ids, row numbers, counts and error_id only. | Must | P1 | Done |
 | NFR-005 | Auditability | Append-only audit log | audit_log rejects UPDATE, DELETE and TRUNCATE, including from the service role. | Must | P1 | Done |

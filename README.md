@@ -113,7 +113,7 @@ Docker (optional): `docker build -t gotcha-api backend`, then `docker run --env-
 ```bash
 cd frontend
 npm ci
-cp .env.example .env.local  # fill in the Supabase URL and anon key
+cp .env.example .env.local  # fill in the Supabase URL and publishable key
 npm run dev                 # http://localhost:3000
 npm test                    # unit and component tests (vitest)
 npm run lint
