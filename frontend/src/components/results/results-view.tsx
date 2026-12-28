@@ -34,6 +34,12 @@ export function ResultsView({ params }: { params: Promise<{ uploadId: string }> 
           <Link href={`${casesHref}?classification=HIGH_RISK`} className="rounded-lg border border-app-border px-3 py-1.5 text-sm text-white hover:bg-white/5">
             High-risk cases
           </Link>
+          <Link
+            href={`/network/${encodeURIComponent(uploadId)}`}
+            className="rounded-lg border border-app-border px-3 py-1.5 text-sm text-white hover:bg-white/5"
+          >
+            Network
+          </Link>
           <Link href={casesHref} className="rounded-lg bg-app-accent px-3 py-1.5 text-sm font-medium text-black hover:bg-app-accent/90">
             All cases
           </Link>

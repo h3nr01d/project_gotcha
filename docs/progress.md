@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-22 by Claude (PRO-41 network graph page)
 **Last updated:** 2026-12-25 by Claude (PRO-40 reason-code picker on the review form, after #37)
 **Last updated:** 2026-12-20 by Claude (PRO-40 case review UI and /api/me)
 **Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
@@ -117,6 +118,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 
 ### P5 Reviews and network graph (PRO-9)
 - [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles wait on Q-026)
+- [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41, QA-056, PR open; browser check after PRO-20)
 - [ ] Graph endpoint + React Flow on real data
 - [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)
 - [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41)

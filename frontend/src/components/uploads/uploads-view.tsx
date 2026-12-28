@@ -120,6 +120,9 @@ export function UploadsView() {
                             <Link href={`/cases/${id}`} aria-label={`Cases for ${u.filename}`} className="text-app-accent hover:underline">
                               Cases
                             </Link>
+                            <Link href={`/network/${id}`} aria-label={`Network for ${u.filename}`} className="text-app-accent hover:underline">
+                              Network
+                            </Link>
                           </span>
                         ) : (
                           <span className="text-app-muted">—</span>
