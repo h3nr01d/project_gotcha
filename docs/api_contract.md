@@ -282,6 +282,54 @@ Response example:
 }
 ```
 
+## Review (FR-024)
+
+### Set a review status
+
+`PATCH /api/employees/{employee_id}/review` — bearer token; `auditor` or `approver` (see below). JSON body:
+
+```json
+{
+  "status": "CLEARED",
+  "expected_status": "OPEN",
+  "note": "Verified in person"
+}
+```
+
+- `status`: the new review status: `OPEN`, `CLEARED`, `CONFIRMED_GHOST` or `ESCALATED`.
+- `expected_status`: the status the reviewer saw. If the case has changed since, the request returns `409` and changes nothing, so a stale screen cannot overwrite someone else's decision.
+- `note`: required, 1 to 2,000 characters after trimming (FR-024). Account numbers in it are masked before it is stored (NFR-003).
+
+[ASSUMPTION] Who may make which change (Q-026; `backend/app/services/review.py`):
+
+| From | To | Who |
+|---|---|---|
+| `OPEN` | `CLEARED`, `CONFIRMED_GHOST`, `ESCALATED` | `auditor`, `approver` |
+| `ESCALATED` | `CLEARED`, `CONFIRMED_GHOST` | `approver` (DEC-027) |
+| `CLEARED`, `CONFIRMED_GHOST`, `ESCALATED` | `OPEN` (reopen) | `approver` |
+
+Any other change, including to the same status, returns `409`; a decided case must be reopened first. The wrong role returns `403`. Escalated cases reach approvers through the `review_status=ESCALATED` filter on the employee list (DEC-027: in-app status only).
+
+The status change and its `employee.reviewed` audit row are written in one database transaction (migration 0004). The audit row holds `before` (`review_status`, `review_note`) and `after` (`review_status`, `review_note`, `reviewed_at`). Response: `200 OK`, the updated employee object. Errors: `404` unknown employee, `409` stale or not allowed, `422` invalid body or note.
+
+### Review history
+
+`GET /api/employees/{employee_id}/reviews` — bearer token; `auditor`, `approver` or `admin`. Every review decision on the case, oldest first, read from the append-only audit log. Unknown IDs return `404`.
+
+```json
+{
+  "items": [
+    {
+      "from_status": "OPEN",
+      "to_status": "ESCALATED",
+      "note": "Needs HR confirmation",
+      "reviewed_by": "44444444-4444-4444-8444-444444444444",
+      "reviewed_at": "2026-12-06T12:05:00Z"
+    }
+  ]
+}
+```
+
 ## Payee list (FR-026)
 
 The MVP's output (DEC-029): an approved/blocked list the client's own payroll system pays from. A record is `APPROVED` when it is `VERIFIED`, or when a reviewer marked it `CLEARED`. Every other record is `BLOCKED`, with a fixed reason. Review decisions win over the detection result, and unexpected values fail closed (`BLOCKED`).
@@ -361,7 +409,7 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 - `401`: missing or invalid bearer token
 - `403`: the user's role may not do this
 - `404`: unknown ID
-- `409`: the analysis (and so the payee list) is not ready
+- `409`: the analysis (and so the payee list) is not ready, or a review conflicts with the case's current status
 - `413`: the file is too large
 - `422`: request validation, including a bad `pay_period`
 - `429`: rate limited, with `Retry-After`
@@ -371,7 +419,6 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 
 - Q-024: the read grants above (all three roles), and whether `admin` may also create uploads, are an `[ASSUMPTION]` until confirmed.
 - Q-025: the `banks` columns (`code`, `name`, `active`, `aliases`) are an `[ASSUMPTION]`. The table must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md).
-- Not yet built; their shapes are added here when they are:
-  - the review endpoint `PATCH /api/employees/{id}/review` (PRO-38, FR-024);
-  - the network graph (PRO-39, FR-025).
-- Until PRO-38 lands, no record can be `CLEARED`, so every flagged record is `BLOCKED`.
+- Q-026: who may review, and which status changes are allowed, are an `[ASSUMPTION]`.
+- Review reason codes (PRO-53) will add a required `reason` to the review body.
+- Not yet built: the network graph (PRO-39, FR-025). Its shape is added here when it is.

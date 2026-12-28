@@ -364,3 +364,60 @@ def test_append_audit_inserts_one_row():
         "before": None,
         "after": {"total_rows": 3},
     }
+
+
+# --- Review (PRO-38) ----------------------------------------------------------------------------
+
+EMPLOYEE_ID = "22222222-2222-4222-8222-222222222222"
+
+
+@pytest.mark.parametrize("returned, applied", [(True, True), (False, False), (None, False)])
+def test_review_employee_calls_the_transactional_rpc(returned, applied):
+    client = FakeClient(lambda q: Response(returned))
+    entry = AuditEntry(
+        "employee.reviewed",
+        "employee",
+        EMPLOYEE_ID,
+        "approver-1",
+        {"review_status": "OPEN", "review_note": None},
+        {"review_status": "CLEARED", "review_note": "ok", "reviewed_at": NOW.isoformat()},
+    )
+    result = repo(client).review_employee(EMPLOYEE_ID, "OPEN", "CLEARED", "ok", "approver-1", NOW, entry)
+    assert result is applied
+    [q] = client.log
+    assert q.target == "rpc:review_employee"
+    assert q.payload == {
+        "p_employee_id": EMPLOYEE_ID,
+        "p_expected": "OPEN",
+        "p_status": "CLEARED",
+        "p_note": "ok",
+        "p_reviewer": "approver-1",
+        "p_reviewed_at": NOW.isoformat(),
+        "p_audit_before": entry.before,
+        "p_audit_after": entry.after,
+    }
+
+
+def test_list_audit_filters_and_orders_oldest_first():
+    rows = [
+        {
+            "actor_id": "auditor-1",
+            "action": "employee.reviewed",
+            "target_type": "employee",
+            "target_id": EMPLOYEE_ID,
+            "before": {"review_status": "OPEN"},
+            "after": {"review_status": "ESCALATED"},
+            "created_at": "2026-12-01T09:00:00+00:00",
+        }
+    ]
+    client = FakeClient(lambda q: Response(rows))
+    [entry] = repo(client).list_audit("employee", EMPLOYEE_ID, "employee.reviewed")
+    assert (entry.actor_id, entry.after, entry.created_at) == ("auditor-1", {"review_status": "ESCALATED"}, NOW)
+    q = client.log[0]
+    assert q.target == "audit_log"
+    assert [a for a, _ in q.op("eq")] == [
+        ("target_type", "employee"),
+        ("target_id", EMPLOYEE_ID),
+        ("action", "employee.reviewed"),
+    ]
+    assert [a for a, _ in q.op("order")] == [("created_at",), ("id",)]

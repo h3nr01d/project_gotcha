@@ -343,6 +343,52 @@ class SupabaseRepository:
             }
         ).execute()
 
+    def review_employee(self, employee_id, expected, status, note, reviewer_id, reviewed_at, audit) -> bool:
+        """Migration 0004's `review_employee`: conditional update and audit row in one transaction."""
+        applied = (
+            self._db.rpc(
+                "review_employee",
+                {
+                    "p_employee_id": employee_id,
+                    "p_expected": expected,
+                    "p_status": status,
+                    "p_note": note,
+                    "p_reviewer": reviewer_id,
+                    "p_reviewed_at": reviewed_at.isoformat(),
+                    "p_audit_before": audit.before,
+                    "p_audit_after": audit.after,
+                },
+            )
+            .execute()
+            .data
+        )
+        return applied is True
+
+    def list_audit(self, target_type: str, target_id: str, action: str) -> List[AuditEntry]:
+        data = (
+            self._db.table("audit_log")
+            .select("actor_id,action,target_type,target_id,before,after,created_at")
+            .eq("target_type", target_type)
+            .eq("target_id", target_id)
+            .eq("action", action)
+            .order("created_at")
+            .order("id")
+            .execute()
+            .data
+        )
+        return [
+            AuditEntry(
+                action=r["action"],
+                target_type=r["target_type"],
+                target_id=r.get("target_id"),
+                actor_id=r.get("actor_id"),
+                before=r.get("before"),
+                after=r.get("after"),
+                created_at=_dt(r.get("created_at")),
+            )
+            for r in data
+        ]
+
     # --- summaries ---------------------------------------------------------------------------
 
     def upsert_summary(self, upload_id: str, data: Dict, duration_seconds: float) -> None:

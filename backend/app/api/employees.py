@@ -1,7 +1,9 @@
-"""Employees: server-side filtered list per upload, and detail (PRO-31; FR-021, FR-022, NFR-003, NFR-008).
+"""Employees: filtered list per upload, detail, and review (PRO-31, PRO-38; FR-021 to FR-024, NFR-003, NFR-008).
 
 Filtering, sorting and paging happen in the database; at most 500 rows per
-response. `bank_account` is masked in every response.
+response. `bank_account` is masked in every response. A review changes the
+status only if it is still what the reviewer saw, and its audit row is written
+in the same transaction; the review history is read back from the audit log.
 """
 
 from __future__ import annotations
@@ -9,12 +11,14 @@ from __future__ import annotations
 from typing import Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.common import CurrentUser, get_repository, not_found, read_access
-from app.api.schemas import EmployeeOut, EmployeePage
+from app.api.schemas import EmployeeOut, EmployeePage, ReviewEntryOut, ReviewHistory, ReviewIn
 from app.api.uploads import load_upload
-from app.db.repository import MAX_PAGE, EmployeeQuery, Repository
+from app.db.repository import MAX_PAGE, EmployeeQuery, Repository, StoredEmployee, utc_now
+from app.deps import require_role
+from app.services import audit, review
 
 router = APIRouter(tags=["employees"])
 
@@ -66,3 +70,64 @@ def get_employee(
     if employee is None:
         raise not_found("Employee")
     return EmployeeOut.of(employee)
+
+
+review_access = require_role(*sorted(review.REVIEW_ROLES))
+
+
+def _load(repo: Repository, employee_id: UUID) -> StoredEmployee:
+    employee = repo.get_employee(str(employee_id))
+    if employee is None:
+        raise not_found("Employee")
+    return employee
+
+
+def _invalid_note(message: str) -> HTTPException:
+    return HTTPException(status_code=422, detail=[{"loc": ["body", "note"], "msg": message, "type": "value_error"}])
+
+
+@router.patch("/api/employees/{employee_id}/review", response_model=EmployeeOut)
+def review_employee(
+    employee_id: UUID,
+    body: ReviewIn,
+    user: CurrentUser = Depends(review_access),
+    repo: Repository = Depends(get_repository),
+):
+    """Set a case's review status with a mandatory note (FR-024); audited as `employee.reviewed`."""
+    try:
+        note = review.clean_note(body.note)
+    except ValueError as exc:
+        raise _invalid_note(str(exc)) from None
+
+    employee = _load(repo, employee_id)
+    if employee.review_status != body.expected_status:
+        raise HTTPException(status_code=409, detail="The case was changed by someone else; reload it and try again")
+    refusal = review.check(employee.review_status, body.status, user.roles)
+    if refusal:
+        raise HTTPException(status_code=refusal.status_code, detail=refusal.detail)
+
+    reviewed_at = utc_now()
+    entry = audit.build(
+        action="employee.reviewed",
+        target_type="employee",
+        target_id=employee.id,
+        actor_id=user.id,
+        before={"review_status": employee.review_status, "review_note": employee.review_note},
+        after={"review_status": body.status, "review_note": note, "reviewed_at": reviewed_at.isoformat()},
+    )
+    applied = repo.review_employee(employee.id, employee.review_status, body.status, note, user.id, reviewed_at, entry)
+    if not applied:  # changed between the read and the write
+        raise HTTPException(status_code=409, detail="The case was changed by someone else; reload it and try again")
+    return EmployeeOut.of(_load(repo, employee_id))
+
+
+@router.get("/api/employees/{employee_id}/reviews", response_model=ReviewHistory)
+def review_history(
+    employee_id: UUID,
+    user: CurrentUser = Depends(read_access),
+    repo: Repository = Depends(get_repository),
+):
+    """Every review decision on a case, oldest first, from the audit log (FR-024, FR-044)."""
+    employee = _load(repo, employee_id)
+    entries = repo.list_audit("employee", employee.id or str(employee_id), "employee.reviewed")
+    return ReviewHistory(items=[ReviewEntryOut.of(a) for a in entries])
