@@ -112,6 +112,7 @@ Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_re
    | audit log is append-only | audit rows cannot be changed or deleted |
    | bank list filled | step 4 is done |
    | first admin exists | step 4.2 is done |
+   | functions have a fixed search_path | 0006 ran; no function resolves names through the caller's search path |
 
    At this point every row should say `ok = true` except "first admin exists". For any other `false` row, `detail` says what is wrong and `fix` says what to do. A row whose fix starts "Do not deploy" means the browser could reach payroll data: stop and report it before going on.
 

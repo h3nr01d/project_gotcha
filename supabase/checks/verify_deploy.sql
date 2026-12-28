@@ -10,7 +10,8 @@
 --   * the browser roles (anon, authenticated) can read no table and run no function;
 --   * every table has row-level security on, with no policies that would open it;
 --   * the audit log cannot be changed or deleted by the backend;
---   * the bank list has been filled and a first admin exists.
+--   * the bank list has been filled and a first admin exists;
+--   * every function in public has a fixed search_path (0006).
 --
 -- It reads only database structure, role grants and two counts. It shows no names,
 -- account numbers or email addresses.
@@ -177,6 +178,21 @@ checks(sort, check_name, ok, detail, fix) as (
                                        false, false, '')))[1]::text
                    || ' admins' end,
          'Make the first admin (DEPLOY.md 4.2)'
+
+  -- 11. Every function in public resolves names through a fixed search_path (0006; Supabase lint 0011).
+  union all
+  select 11, 'functions have a fixed search_path',
+         not exists (select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                     where n.nspname = 'public'
+                       and not exists (select from unnest(coalesce(p.proconfig, '{}')) c
+                                       where c like 'search\_path=%')),
+         coalesce((select 'not fixed: ' || string_agg(p.oid::regprocedure::text, ', ' order by p.proname)
+                   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                   where n.nspname = 'public'
+                     and not exists (select from unnest(coalesce(p.proconfig, '{}')) c
+                                     where c like 'search\_path=%')),
+                  'all set'),
+         'Run 0006_function_search_path.sql; give any newer function `set search_path = public, pg_temp` (DEPLOY.md 1.2)'
 )
 select check_name, ok, detail, fix
 from checks

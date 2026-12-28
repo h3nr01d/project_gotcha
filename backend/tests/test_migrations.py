@@ -111,7 +111,29 @@ def add_employees(conn, upload_id: str) -> None:
 
 
 def test_migrations_apply_in_order(db):
-    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004", "0005"]
+    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004", "0005", "0006"]
+
+
+def test_every_function_has_a_fixed_search_path(db):
+    """Supabase lint 0011 (PRO-20, NFR-002): no function in public resolves names via the caller's path."""
+    rows = db.execute(
+        "select p.proname, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
+        "where n.nspname = 'public'"
+    ).fetchall()
+    assert {name for name, _ in rows} >= {
+        "set_updated_at",
+        "audit_log_append_only",
+        "claim_upload",
+        "write_analysis_results",
+        "review_employee",
+    }
+    for name, config in rows:
+        assert "search_path=public, pg_temp" in (config or []), name
+
+
+def test_search_path_migration_runs_twice(db):
+    (path,) = [p for p in MIGRATIONS if p.name.startswith("0006")]
+    run_sql(db, path.read_text())
 
 
 def test_repository_columns_exist(db):

@@ -132,6 +132,8 @@ Sets the review fields only if `review_status` is still `expected`, and inserts 
 
 Writes only the analysis columns (`fraud_score`, `classification`, `red_flags`, `rules`) for many employees in one call, matched by (upload_id, row_number). The job runner sends chunks of up to 500 rows and never resends names or account numbers to store results. Running it again with the same input leaves the same state, so retries are safe. Execute rights: service role only.
 
+Every function in `public` runs with `search_path = public, pg_temp` (0005 for `review_employee`, 0006 for the rest); `verify_deploy.sql` checks it.
+
 ## 3. Data quality rules
 
 | ID | Rule | Applies to | On failure |

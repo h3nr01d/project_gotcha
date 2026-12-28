@@ -11,6 +11,9 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ## [Unreleased]
 
+### Security
+- Migration `0006_function_search_path.sql`: `set_updated_at`, `audit_log_append_only`, `claim_upload` and `write_analysis_results` now use a fixed `search_path = public, pg_temp`, clearing Supabase's "Function Search Path Mutable" warning; `verify_deploy.sql` gains an 11th check that every function in `public` has a fixed search path (PRO-20, NFR-002, QA-068).
+
 ### Added
 - `supabase/seed/banks.sql`: 32 banks on the CBN register with codes and common payroll spellings, each code marked with its source; DEPLOY.md 1.2 uses it (PRO-20, DATA-009, DEC-026, Q-028, QA-065).
 - `scripts/e2e_check.py`: end-to-end check of a deployed stack through its API, standard library only. As an auditor and an approver it uploads a synthetic sample, waits for the analysis, checks results against cases, the network graph, clear / confirm ghost / escalate and the approver's resolution (DEC-027), persistence and history, and the payee counts and CSV; then sweeps every response for the file's account numbers and for names outside the case pages. It stops before uploading unless the API is in mock mode, uploads only files in `sample_data/`, and prints no names, accounts or tokens. It ends with the manual steps and the audit-log SQL. Tested in `backend/tests/test_e2e_script.py` (PRO-48, NFR-003, FR-021, FR-024, FR-025, FR-026, FR-044, QA-063).

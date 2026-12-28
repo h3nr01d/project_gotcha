@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-28 by Claude (PRO-20 and PRO-5 closed; migration 0006 fixed function search path, QA-068)
 **Last updated:** 2026-12-28 by Claude (PRO-20 support for the new Supabase API keys; bank list seed)
 **Last updated:** 2026-12-27 by Claude (PRO-48 end-to-end check script, ready for the deployed stack)
 **Last updated:** 2026-12-26 by Claude (PRO-32 API sweeps over every route; three log/echo leaks and NUL uploads fixed)
@@ -95,9 +96,10 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] Settings with safe defaults; FastAPI shell; health check
 - [x] `scripts/check_jwt_mode.py`
 - [x] Decide Python version (Q-014 / DEC-021: Python 3.12)
-- [ ] Tests pass (QA-021)
-- [ ] Migration applied and verified (QA-022)
-- [ ] JWT signing mode checked and recorded in README
+- [x] Tests pass (QA-021; CI green on `main`, QA-067)
+- [x] Migration applied and verified (QA-022; `gotcha-dev`, QA-066, QA-068)
+- [x] JWT signing mode checked: ES256, `SUPABASE_JWT_SECRET` unset (QA-066)
+- [ ] Migration 0006 (function search path) run on `gotcha-dev` before its PR merges (QA-068)
 
 ### P2 Detection core (PRO-6)
 - [x] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of + `scripts/demo_detection.py` POC (PRO-23, QA-043; PR open)
