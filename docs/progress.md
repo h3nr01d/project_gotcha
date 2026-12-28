@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-20 by Claude (PRO-54 payee-list export endpoint)
 **Last updated:** 2026-12-20 by Claude (api_contract.md and data_model.md match PRs #27 and #28)
 **Last updated:** 2026-12-18 by Claude (PRO-27 migration 0003 schema alignment)
 **Last updated:** 2026-12-18 by Claude (PRO-31 API endpoints and audit writer)
@@ -101,7 +102,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
 - [ ] Upload (correct template), uploads list, results, cases, case detail
-- [ ] Masked CSV export; lint + build pass
+- [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44)
 
 ### P5 Reviews and network graph (PRO-9)
 - [ ] Review endpoint + UI + history
