@@ -42,6 +42,11 @@ RECORD_COLUMNS = (
     "row_number,employee_ref,department,salary,bank_account,bank_code,bank_name,"
     "biometric_id,attendance_rate,employment_date"
 )
+# The network graph reads no names or review notes (PRO-39).
+GRAPH_COLUMNS = (
+    "id,upload_id,row_number,employee_ref,department,salary,bank_account,bank_name,bank_code,"
+    "biometric_id,fraud_score,classification,rules,review_status"
+)
 SUMMARY_FIELDS = (
     "total_employees",
     "flagged_count",
@@ -316,6 +321,24 @@ class SupabaseRepository:
     def get_employee(self, employee_id: str) -> Optional[StoredEmployee]:
         data = self._db.table("employees").select(EMPLOYEE_COLUMNS).eq("id", employee_id).limit(1).execute().data
         return _stored(data[0]) if data else None
+
+    def all_employees(self, upload_id: str) -> List[StoredEmployee]:
+        rows: List[StoredEmployee] = []
+        start = 0
+        while True:
+            page = (
+                self._db.table("employees")
+                .select(GRAPH_COLUMNS)
+                .eq("upload_id", upload_id)
+                .order("row_number")
+                .range(start, start + READ_PAGE - 1)
+                .execute()
+                .data
+            )
+            rows.extend(_stored(r) for r in page)
+            if len(page) < READ_PAGE:
+                return rows
+            start += READ_PAGE
 
     # --- reference data and audit ----------------------------------------------------------
 

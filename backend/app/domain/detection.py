@@ -157,6 +157,11 @@ def _account_key(record: PayrollRecord) -> Optional[Tuple[str, str]]:
     return bank, digits
 
 
+# Public names for the network graph (PRO-39), so links match the rules exactly.
+biometric_key = _biometric_key
+account_key = _account_key
+
+
 def _naira(amount: float) -> str:
     return f"₦{amount:,.0f}"
 

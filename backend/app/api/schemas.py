@@ -216,3 +216,61 @@ class ReviewEntryOut(BaseModel):
 
 class ReviewHistory(BaseModel):
     items: List[ReviewEntryOut]
+
+
+class GraphComponentOut(BaseModel):
+    id: int
+    employees: int
+    accounts: int
+    biometrics: int
+    flagged: int
+    high_risk: int
+    max_score: Optional[int] = None
+
+
+class GraphNodeOut(BaseModel):
+    """An employee, a shared account (masked) or a shared biometric ID (value never sent)."""
+
+    id: str
+    kind: Literal["employee", "account", "biometric"]
+    component: int
+    label: str
+    employee_id: Optional[str] = None
+    row_number: Optional[int] = None
+    department: Optional[str] = None
+    classification: Optional[str] = None
+    fraud_score: Optional[int] = None
+    review_status: Optional[str] = None
+    rules: List[str] = []
+    holders: Optional[int] = None
+    bank: Optional[str] = None
+
+
+class GraphEdgeOut(BaseModel):
+    id: str
+    source: str
+    target: str
+    kind: Literal["account", "biometric"]
+    component: int
+
+
+class NetworkOut(BaseModel):
+    """GET /api/uploads/{id}/network (FR-025)."""
+
+    upload_id: str
+    include_unflagged: bool
+    total_components: int
+    components: List[GraphComponentOut]
+    nodes: List[GraphNodeOut]
+    edges: List[GraphEdgeOut]
+
+    @classmethod
+    def of(cls, upload_id: str, include_unflagged: bool, graph: Any) -> NetworkOut:
+        return cls(
+            upload_id=upload_id,
+            include_unflagged=include_unflagged,
+            total_components=graph.total_components,
+            components=[GraphComponentOut(**vars(c)) for c in graph.components],
+            nodes=[GraphNodeOut(**{**vars(n), "rules": list(n.rules)}) for n in graph.nodes],
+            edges=[GraphEdgeOut(**vars(e)) for e in graph.edges],
+        )
