@@ -108,7 +108,7 @@ def check_reason(target: str, reason_code: Optional[str]) -> Optional[str]:
     if reason_code is None:
         return f"A reason code is required for {target}"
     if reason_code not in allowed:
-        return f"{reason_code} is not a reason code for {target}"
+        return f"That is not a reason code for {target}"  # never echo the value (NFR-004)
     return None
 
 

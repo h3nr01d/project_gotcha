@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import analysis, banks, employees, exports, me, uploads
-from app.api.errors import error_response
+from app.api.errors import error_response, log_path
 from app.config import get_settings
 from app.deps import limiter
 
@@ -71,10 +71,10 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
         except Exception:
             ms = (time.perf_counter() - start) * 1000
-            logger.error("%s %s -> 500 (%.1fms) [unhandled]", request.method, request.url.path, ms)
+            logger.error("%s %s -> 500 (%.1fms) [unhandled]", request.method, log_path(request), ms)
             raise
         ms = (time.perf_counter() - start) * 1000
-        logger.info("%s %s -> %s (%.1fms)", request.method, request.url.path, response.status_code, ms)
+        logger.info("%s %s -> %s (%.1fms)", request.method, log_path(request), response.status_code, ms)
         return response
 
 
@@ -130,7 +130,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         type(exc).__name__,
         error_id,
         request.method,
-        request.url.path,
+        log_path(request),
         where,
     )
     return JSONResponse(

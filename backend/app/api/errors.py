@@ -15,7 +15,18 @@ from typing import Any, Dict, Optional
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.domain.masking import mask_accounts_in_text
+
 logger = logging.getLogger("gotcha")
+
+
+def log_path(request: Request) -> str:
+    """The request path for a log line: no query string, and digit runs masked (NFR-003).
+
+    A mistyped URL can carry an account number where an id belongs, so the path is
+    masked like any other text before it is logged.
+    """
+    return mask_accounts_in_text(request.url.path)
 
 
 def error_response(
@@ -27,6 +38,6 @@ def error_response(
 ) -> JSONResponse:
     error_id = str(uuid.uuid4())
     level = logging.ERROR if status_code >= 500 else logging.INFO
-    logger.log(level, "%s %s -> %d [error_id=%s]", request.method, request.url.path, status_code, error_id)
+    logger.log(level, "%s %s -> %d [error_id=%s]", request.method, log_path(request), status_code, error_id)
     content = {"detail": detail, "status_code": status_code, "error_id": error_id, **extra}
     return JSONResponse(status_code=status_code, content=content, headers=headers)
