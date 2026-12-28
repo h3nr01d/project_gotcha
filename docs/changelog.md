@@ -48,6 +48,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 - `scripts/make_sample.py`: deterministic synthetic payroll generator with a ground-truth labels file, seeded fraud, noisy ghosts and legitimate lookalikes; committed 100-row sample in `sample_data/`; 26 tests in `backend/tests/test_make_sample.py` (DATA-005, DEC-013, DEC-022, PRO-25).
 
 ### Changed
+- Backend moves from `supabase` 2.15.1, which refuses the new `sb_secret_` keys, to 2.16.0, which accepts new and legacy keys. DEPLOY.md, README and the env examples now name the publishable and secret keys, because Supabase retires the legacy ones in early 2027 (PRO-20, PRO-47, NFR-015, Q-022, QA-064).
 - Privacy fixes found by the PRO-32 sweeps: a rejected `reason_code` is no longer repeated in the 422 message (and is capped at 64 characters); log lines mask digit runs in the request path; the container runs uvicorn with `--no-access-log`, whose access log printed query strings; the parser refuses NUL bytes, which Python 3.11+ csv accepts but Postgres text cannot store (PRO-32, NFR-003, NFR-004, FR-002).
 - DEC-034 (review reason codes) Accepted: Henry agreed the list on 2026-12-28, after Adebare on 2026-12-25. Docs and comments only (PRO-53, FR-024, FR-061).
 - Q-026 (review roles) and Q-027 (network graph default) answered: keep both as built. Adebare agreed DEC-034's reason codes; it stays Proposed until Henry agrees. `[ASSUMPTION]` markers removed from the API contract and the review and network modules (PRO-56, FR-024, FR-025).

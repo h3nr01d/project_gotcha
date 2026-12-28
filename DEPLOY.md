@@ -55,7 +55,7 @@ You need:
 
 - accounts on GitHub (with access to this repository), Supabase, Render and Vercel;
 - Python 3 on your machine, for one check script (step 1.4);
-- a password manager or other safe place for two secrets: the Supabase **service-role key** and, if used, the **JWT secret**.
+- a password manager or other safe place for two secrets: the Supabase **secret key** and, if used, the **JWT secret**.
 
 Never paste a secret into a file in this repository, an issue, a pull request or a chat. Only the `NEXT_PUBLIC_*` values are public.
 
@@ -64,8 +64,8 @@ Fill in this table as you go; later steps refer to it.
 | Name | Example | From step |
 |---|---|---|
 | `SUPABASE_URL` | `https://abcdefghijklmnop.supabase.co` | 1.1 |
-| `ANON_KEY` | long `eyJ…` string (public) | 1.1 |
-| `SERVICE_KEY` | long `eyJ…` string (**secret**) | 1.1 |
+| `ANON_KEY` | `sb_publishable_…` (public) | 1.1 |
+| `SERVICE_KEY` | `sb_secret_…` (**secret**) | 1.1 |
 | `API_URL` | `https://gotcha-api.onrender.com` | 2.1 |
 | `SITE_URL` | `https://gotcha.vercel.app` | 3.1 |
 
@@ -76,10 +76,10 @@ Fill in this table as you go; later steps refer to it.
 1. In the Supabase dashboard, choose **New project**. Pick the free plan and the region closest to your users. Set a strong database password and store it; nothing in Gotcha uses it, but you need it for database admin.
 2. When the project is ready, open **Project Settings → API Keys** (older dashboards: **Project Settings → API**) and copy:
    - the **Project URL** → `SUPABASE_URL`;
-   - the **anon** key → `ANON_KEY`;
-   - the **service_role** key → `SERVICE_KEY`. It bypasses every access rule. It goes only into the backend's environment on Render.
+   - the **Publishable key** → `ANON_KEY`;
+   - the **Secret key** → `SERVICE_KEY`. It bypasses every access rule. It goes only into the backend's environment on Render.
 
-   **[ASSUMPTION]** Newer projects also offer "publishable" (`sb_publishable_…`) and "secret" (`sb_secret_…`) keys. This stack has been written against the `anon` and `service_role` keys, shown under the **Legacy API keys** tab. Use those until Q-022 confirms the new keys work.
+   Do not use the **Legacy API keys** tab: Supabase retires the old `anon` and `service_role` keys in early 2027. The publishable key replaces `anon` and the secret key replaces `service_role`; where this guide says "service-role key", it means the secret key. **[ASSUMPTION]** The backend's client library accepts the new secret key, but the stack has not yet run against a live project with these keys (Q-022).
 
 ### 1.2 Create the tables
 
