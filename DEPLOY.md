@@ -52,7 +52,16 @@ Fill in this table as you go; later steps refer to it.
 2. Paste the whole of `supabase/migrations/0001_init.sql` and choose **Run**. It should finish with "Success. No rows returned".
 3. Repeat for every later file in `supabase/migrations/`, in filename order. Run each file once only; on a redeploy, run only the files added since.
 
-Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_results`, `payout_previews`, `payouts` and `audit_log`.
+Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_results`, `banks`, `payout_previews`, `payouts` and `audit_log`.
+
+4. Fill the bank list. `banks` starts empty; until it is filled, every uploaded row gets an "unknown bank" warning and the bank list in the app is empty. Take the codes and names from a current CBN/NIBSS list (DEC-026); do not copy them from sample data. For each bank, run:
+
+   ```sql
+   insert into public.banks (code, name, aliases)
+   values ('<BANK CODE>', '<Bank name>', '{"<other spelling used in payroll files>"}');
+   ```
+
+   Codes are stored upper-case. To retire a bank without breaking old uploads, set `active = false` instead of deleting it.
 
 The browser roles (`anon`, `authenticated`) have no access to any of these tables. All data goes through the backend, which uses the service-role key.
 
