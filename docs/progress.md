@@ -1,5 +1,11 @@
 # Progress
 
+**Last updated:** 2026-12-25 by Claude (PRO-40 reason-code picker on the review form, after #37)
+**Last updated:** 2026-12-20 by Claude (PRO-40 case review UI and /api/me)
+**Last updated:** 2026-12-20 by Claude (PRO-44 payee-list export UI)
+**Last updated:** 2026-12-20 by Claude (PRO-36 upload form)
+**Last updated:** 2026-12-20 by Claude (PRO-36 uploads list pay period)
+**Last updated:** 2026-12-20 by Claude (PRO-37 frontend on the #16 contract)
 **Last updated:** 2026-12-24 by Henry (PRO-53 review reason codes)
 **Last updated:** 2026-12-21 by Claude (PRO-39 network graph endpoint)
 **Last updated:** 2026-12-20 by Claude (PRO-38 review endpoint)
@@ -16,6 +22,8 @@
 **Last updated:** 2026-12-07 by Claude (PRO-24 account masking)
 **Last updated:** 2026-12-06 by Claude (PRO-35 API client)
 **Last updated:** 2026-12-06 by Claude (CI runs frontend tests)
+**Last updated:** 2026-12-06 by Claude (PRO-37 results and cases)
+**Last updated:** 2026-12-06 by Claude (PRO-36 uploads list)
 **Last updated:** 2026-12-06 by Claude (PRO-46 Dockerfile and env examples)
 **Last updated:** 2026-12-05 by Claude (PRO-34 magic-link login)
 **Last updated:** 2026-12-05 by Claude (PRO-33 Next.js scaffold)
@@ -104,10 +112,12 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P4 Frontend core (PRO-8)
 - [ ] Scaffold, theme, login, route guard (scaffold + theme + shell done: PRO-33, QA-029; PR open. Login/guard: PRO-34, QA-032; PR open, live magic-link test waits on PRO-20)
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
-- [ ] Upload (correct template), uploads list, results, cases, case detail
-- [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44)
+- [ ] Upload (correct template), uploads list, results, cases, case detail (results, cases list, case detail: PRO-37, QA-035, QA-048 on the #16 contract; PR open. Upload form and uploads list: PRO-36, QA-037, QA-049, QA-050, PR open)
+- [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44, QA-052, PR open)
 
 ### P5 Reviews and network graph (PRO-9)
+- [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles wait on Q-026)
+- [ ] Graph endpoint + React Flow on real data
 - [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI: PRO-40)
 - [ ] Graph endpoint + React Flow on real data (endpoint: PRO-39, QA-055, PR open; page: PRO-41)
 

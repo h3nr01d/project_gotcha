@@ -23,7 +23,8 @@ next-env.d.ts
 
 # Uploaded payroll files (personal data)
 uploads/
-!frontend/src/app/uploads/
+# Source folders that share the name (routes, components) are code, not payroll files.
+!frontend/src/**/uploads/
 *.upload.csv
 
 # Supabase CLI local state

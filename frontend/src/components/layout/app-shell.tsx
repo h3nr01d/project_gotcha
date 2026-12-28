@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 
@@ -10,7 +10,6 @@ import { activeNavItem } from "@/lib/nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const title = activeNavItem(usePathname())?.label ?? "Gotcha";
 
   // Escape closes the mobile drawer.
   useEffect(() => {
@@ -47,7 +46,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Menu className="size-5" aria-hidden />
           </button>
           <p className="text-sm text-app-muted">
-            Gotcha <span aria-hidden>/</span> <span className="text-white">{title}</span>
+            Gotcha <span aria-hidden>/</span> <span className="text-white">
+              <Suspense fallback={null}>
+                <PageTitle />
+              </Suspense>
+            </span>
           </p>
           <SignOutButton />
         </header>
@@ -57,4 +60,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+function PageTitle() {
+  return <>{activeNavItem(usePathname())?.label ?? "Gotcha"}</>;
 }
