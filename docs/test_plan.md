@@ -121,6 +121,8 @@ The generator gains optional outputs:
 
 ## 6. End-to-end script (manual, P5–P7)
 
+`scripts/e2e_check.py` runs steps 1, 2 and 4–8 through the deployed API as user A and user B and checks step 9's mock mode (PRO-48). It prints PASS or FAIL per step, then the steps left to do by hand: 3, the browser parts of 5, 6 and 9, and 10, for which it prints the SQL to run. Usage is in the script's docstring. `backend/tests/test_e2e_script.py` runs it against the app in memory, so it is known to pass on a correct backend.
+
 1. Sign in as user A (auditor) and user B (approver).
 2. As A, upload the 10,000-row synthetic file with its monthly pay period. Status goes queued → processing.
 3. Kill the backend during processing, then restart it. The upload reaches `completed` (attempts = 2).

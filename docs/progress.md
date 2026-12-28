@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-27 by Claude (PRO-48 end-to-end check script, ready for the deployed stack)
 **Last updated:** 2026-12-26 by Claude (PRO-32 API sweeps over every route; three log/echo leaks and NUL uploads fixed)
 **Last updated:** 2026-12-25 by Claude (PRO-56 Q-026 and Q-027 answered; DEC-034 agreed by Adebare)
 **Last updated:** 2026-12-22 by Claude (PRO-47 first deploy checklist and database check)
@@ -132,7 +133,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 ### P7 Deployment and CI (PRO-11)
 - [ ] Dockerfile, env examples (PRO-46, QA-033; PR open; image build not yet run, no local Docker)
 - [ ] GitHub Actions (pytest, ruff, secret scan, lint, build): workflow written (PRO-45, QA-027); needs green run and required-check setting
-- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5. First deploy checklist, post-deploy feature checks and read-only `supabase/checks/verify_deploy.sql` (migrations 0001–0004 ran, browser lockdown, append-only audit log, banks filled, first admin) added (PRO-47, QA-057; PR open, stacked on #34)
+- [ ] DEPLOY.md, README; E2E on deployed stack: guide and README written (PRO-47, QA-038; PR open); actual deployment needs the team's Supabase, Render and Vercel accounts, E2E waits on P3–P5. First deploy checklist, post-deploy feature checks and read-only `supabase/checks/verify_deploy.sql` (migrations 0001–0004 ran, browser lockdown, append-only audit log, banks filled, first admin) added (PRO-47, QA-057; PR open, stacked on #34). End-to-end check script `scripts/e2e_check.py` (test plan §6 steps 1, 2, 4–8 through the API; prints the manual steps and audit SQL) written and tested against the app in memory and a local server (PRO-48, QA-063; PR open, stacked on #39); the run on the deployed stack waits on PRO-20 and the deploy
 
 ## Next steps
 

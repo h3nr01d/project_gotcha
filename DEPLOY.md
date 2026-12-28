@@ -365,7 +365,7 @@ Then run one synthetic payroll through, signed in as a user with the `auditor` a
 - [ ] **Review.** Clear one case with a note. Reload the page: the decision and the history entry are still there.
 - [ ] **Payee list.** On the results page, the approved count has gone up by one. Download the payee list: the cleared record is marked approved and its account is masked.
 - [ ] **Network.** Open the network page for the upload. It shows at least one group of records sharing an account, with masked labels; clicking a record opens its case.
-- [ ] Finally, run the end-to-end script in `docs/test_plan.md` §6 on the deployed stack.
+- [ ] Finally, run the end-to-end script in `docs/test_plan.md` §6 on the deployed stack. Most of it is automated: sign in to the web app as an auditor and as an approver, copy each one's token (the script's docstring says how), and run `python3 scripts/e2e_check.py API_URL`. Then do the steps it lists as left to do by hand.
 
 To remove the test data afterwards, delete the upload's rows in the SQL Editor (`delete from public.uploads where id = '<upload id>'`; its employees and results go with it). Audit log entries stay: they are append-only by design.
 
