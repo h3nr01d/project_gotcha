@@ -301,7 +301,7 @@ Response example:
 
 - `status`: the new review status: `OPEN`, `CLEARED`, `CONFIRMED_GHOST` or `ESCALATED`.
 - `expected_status`: the status the reviewer saw. If the case has changed since, the request returns `409` and changes nothing, so a stale screen cannot overwrite someone else's decision.
-- `reason_code`: required for `CLEARED`, `CONFIRMED_GHOST` and `ESCALATED`, and must be one of that status's codes (PRO-53). A reopen (to `OPEN`) takes none. A missing, mismatched or unknown code returns `422` with `loc: ["body", "reason_code"]`. [ASSUMPTION] the list below is Proposed (DEC-034) until both founders agree it; `GET /api/review/reason-codes` returns it with labels for the review form.
+- `reason_code`: required for `CLEARED`, `CONFIRMED_GHOST` and `ESCALATED`, and must be one of that status's codes (PRO-53). A reopen (to `OPEN`) takes none. A missing, mismatched or unknown code returns `422` with `loc: ["body", "reason_code"]`. The list below is agreed by both founders (DEC-034).
 - `note`: required, 1 to 2,000 characters after trimming (FR-024). Account numbers in it are masked before it is stored (NFR-003).
 
 | Status | Reason codes |
@@ -495,5 +495,5 @@ For validation failures, `detail` is an array of `{loc, msg, type}` entries; sub
 - Q-024: the read grants above (all three roles), and whether `admin` may also create uploads, are an `[ASSUMPTION]` until confirmed.
 - Q-025: the `banks` columns (`code`, `name`, `active`, `aliases`) are an `[ASSUMPTION]`. The table must be seeded from a current, verified CBN/NIBSS list (DEC-026, DEPLOY.md).
 - Q-026: answered 2026-12-25, keep the review roles as built.
-- Review reason codes (PRO-53) are built as `reason_code`; the list is DEC-034, Proposed until both founders agree.
+- Review reason codes (PRO-53) are built as `reason_code`; the list is DEC-034, agreed by both founders on 2026-12-28.
 - Q-027: answered 2026-12-25, keep the network graph default as built.

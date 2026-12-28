@@ -11,8 +11,8 @@ Q-026 (answered 2026-12-25): the roles below are confirmed as built. They follow
 
 Any other change (for example CLEARED straight to CONFIRMED_GHOST) must reopen first.
 Every decision also needs a reason code from a fixed list for its status (PRO-53); a
-reopen (back to OPEN) takes none. [ASSUMPTION] the list is Proposed (DEC-034) until
-both founders agree it. Every change needs a note (FR-024). Notes are free text, so account numbers in them are
+reopen (back to OPEN) takes none. The list is DEC-034, agreed by
+both founders. Every change needs a note (FR-024). Notes are free text, so account numbers in them are
 masked before they are stored (NFR-003).
 """
 
@@ -42,7 +42,7 @@ TRANSITIONS: Dict[Tuple[str, str], FrozenSet[str]] = {
 
 REVIEW_ROLES = frozenset().union(*TRANSITIONS.values())
 
-# Reason codes per decision (PRO-53, DEC-034 Proposed). Codes hold no personal data, so
+# Reason codes per decision (PRO-53, DEC-034). Codes hold no personal data, so
 # they are safe to count and report (FR-061). Keep this list and migration 0005's check
 # constraint in step.
 REASON_CODES: Dict[str, Tuple[Tuple[str, str], ...]] = {

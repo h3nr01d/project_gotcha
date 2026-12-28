@@ -67,7 +67,7 @@ Reference difference: no attempts or lease; status default `processing`; no crea
 | rules | text[] | triggered rule codes |
 | review_status | text | `OPEN` (default), `CONFIRMED_GHOST`, `CLEARED`, `ESCALATED` |
 | review_note, reviewed_by, reviewed_at | | set by FR-024 through `review_employee()`; the note is required and stored with account numbers masked |
-| review_reason | text | reason code for the decision (PRO-53; DEC-034 Proposed); null while `OPEN`; a check constraint ties each code to its status (0005) |
+| review_reason | text | reason code for the decision (PRO-53; DEC-034); null while `OPEN`; a check constraint ties each code to its status (0005) |
 
 Indexes: (upload_id, classification), (upload_id, fraud_score desc), (upload_id, review_status), and a GIN index on `rules` for the rule filter (0003).
 
