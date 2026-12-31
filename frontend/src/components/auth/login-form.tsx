@@ -62,9 +62,14 @@ export function LoginForm() {
       )}
 
       {state === "sent" ? (
-        <p role="status" className="text-sm text-white">
-          If that address has access, a sign-in link is on its way. Check your inbox.
-        </p>
+        <div className="space-y-3">
+          <p role="status" className="text-sm text-white">
+            If that address has access, a sign-in link is on its way. Check your inbox and spam folder.
+          </p>
+          <Button type="button" variant="outline" onClick={() => setState("idle")}>
+            Use a different email
+          </Button>
+        </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="space-y-1.5">

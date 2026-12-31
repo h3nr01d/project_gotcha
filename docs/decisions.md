@@ -46,6 +46,7 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 | DEC-031 | Render as the backend host | Accepted | 2026-12-07 |
 | DEC-032 | Invite-only sign-in | Accepted | 2026-12-07 |
 | DEC-033 | Rules decide; ML only later, as a review-ranking aid, once entry criteria are met | Accepted | 2026-12-14 |
+| DEC-034 | Fixed reason codes for review decisions | Accepted | 2026-12-28 |
 
 ---
 
@@ -348,3 +349,13 @@ Architecture-decision-record (ADR) style. One entry per decision; never delete a
 - **Consequences:**
   - Marketing describes the product as explainable rules with human review that is designed to learn from review decisions; it does not claim "AI" (RISK-016).
   - Follow-up: review reason codes on FR-024 and the review endpoint are tracked in PRO-53 (with PRO-38). Ask for training permission in the first data processing agreement.
+
+### DEC-034 Fixed reason codes for review decisions
+
+- **Date:** 2026-12-24. **Status:** Accepted (Adebare agreed the list on 2026-12-25, PRO-56; Henry on 2026-12-28). **Related:** FR-024, FR-061, DEC-033, PRO-53.
+- **Context:** free-text review notes cannot be counted. To measure each rule's precision (FR-061), and to keep labels for any later ML (DEC-033), every decision needs a structured reason.
+- **Decision:** each decision takes one reason code from a fixed list for its status, as well as the note. A reopen to `OPEN` takes none. The list lives in `backend/app/services/review.py` and migration 0005's check constraint:
+  - `CONFIRMED_GHOST`: `PERSON_DOES_NOT_EXIST`, `LEFT_STILL_PAID`, `DECEASED_STILL_PAID`, `DUPLICATE_EMPLOYEE`, `PAID_TO_OTHERS_ACCOUNT`.
+  - `CLEARED`: `VERIFIED_IN_PERSON`, `CONFIRMED_BY_HR`, `LEGITIMATE_SHARED_ACCOUNT`, `DATA_ERROR_CORRECTED`, `KNOWN_EXCEPTION`.
+  - `ESCALATED`: `NEEDS_HR_CONFIRMATION`, `NEEDS_PHYSICAL_VERIFICATION`, `POSSIBLE_INSIDER_INVOLVEMENT`.
+- **Consequences:** codes hold no personal data, so they can be reported. Adding a code is a deliberate change to both the service and a migration. Decisions made before migration 0005 have no code; its constraint is `not valid` until they are reopened. [ASSUMPTION] the list should be checked with a payroll auditor before a pilot.

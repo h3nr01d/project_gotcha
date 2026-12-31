@@ -12,7 +12,42 @@ The hosts are those chosen in DEC-014 (Q-013). Allow about 45 minutes.
 
 Before a pilot, check every **[ASSUMPTION]** marked below. Each is a host behaviour taken from the host's documentation, not tested here; the questions are Q-022 and Q-023 in `docs/open_questions.md`.
 
-> **What you get today.** The API currently serves only its health endpoints. Upload, analysis and review endpoints arrive with build steps P2–P5. A deployment now gives you working sign-in, the app shell and a healthy API. Redeploys pick up new features with no extra setup, except new migrations (step 1.2).
+> **What you get.** Sign-in, payroll upload and analysis, results, case review, the approved/blocked payee list and the network graph (build steps P1–P5). Redeploys pick up new features with no extra setup, except new migrations (step 1.2).
+
+## First deploy checklist
+
+Tick these off in order. Each line points to the step that explains it. The whole run takes about 45 minutes.
+
+**Supabase (section 1)**
+
+- [ ] Create the project; note `SUPABASE_URL`, `ANON_KEY` and `SERVICE_KEY` (1.1).
+- [ ] Run every file in `supabase/migrations/`, in filename order, starting with `0001_init.sql` (1.2).
+- [ ] Fill the bank list (1.2, step 4).
+- [ ] Run `supabase/checks/verify_deploy.sql`: only "first admin exists" should be `false` (1.2, step 5).
+- [ ] Enable email sign-in, turn off sign-up, set the redirect URLs for `localhost` for now (1.3).
+- [ ] Run `scripts/check_jwt_mode.py` (1.4).
+
+**Render (section 2)**
+
+- [ ] Create the web service from `backend/` with Docker on the free plan; note `API_URL` (2.1).
+- [ ] Add the environment variables, with `MOCK_SQUAD=true` (2.2).
+- [ ] `API_URL/api/health` reports `"database":"connected"` and `"squad_mode":"mock"` (2.3).
+
+**Vercel (section 3)**
+
+- [ ] Create the project from `frontend/` with the three `NEXT_PUBLIC_*` variables; note `SITE_URL` (3.1).
+- [ ] Put `SITE_URL` into Supabase's URL settings and Render's `ALLOWED_ORIGINS` (3.2).
+
+**Users (section 4)**
+
+- [ ] Invite yourself and make yourself the first admin (4.1, 4.2).
+- [ ] Run `verify_deploy.sql` again: every row `true` (4.2).
+- [ ] Invite the rest of the team and grant each a role (4.3).
+
+**Check (section 7)**
+
+- [ ] Work through the list in section 7, including the sample upload.
+- [ ] Record the result in `docs/QA_Log.md`: date, commit deployed, and which checks passed. Never record keys, emails or payroll rows.
 
 ## 0. Before you start
 
@@ -20,7 +55,7 @@ You need:
 
 - accounts on GitHub (with access to this repository), Supabase, Render and Vercel;
 - Python 3 on your machine, for one check script (step 1.4);
-- a password manager or other safe place for two secrets: the Supabase **service-role key** and, if used, the **JWT secret**.
+- a password manager or other safe place for two secrets: the Supabase **secret key** and, if used, the **JWT secret**.
 
 Never paste a secret into a file in this repository, an issue, a pull request or a chat. Only the `NEXT_PUBLIC_*` values are public.
 
@@ -29,8 +64,8 @@ Fill in this table as you go; later steps refer to it.
 | Name | Example | From step |
 |---|---|---|
 | `SUPABASE_URL` | `https://abcdefghijklmnop.supabase.co` | 1.1 |
-| `ANON_KEY` | long `eyJ…` string (public) | 1.1 |
-| `SERVICE_KEY` | long `eyJ…` string (**secret**) | 1.1 |
+| `ANON_KEY` | `sb_publishable_…` (public) | 1.1 |
+| `SERVICE_KEY` | `sb_secret_…` (**secret**) | 1.1 |
 | `API_URL` | `https://gotcha-api.onrender.com` | 2.1 |
 | `SITE_URL` | `https://gotcha.vercel.app` | 3.1 |
 
@@ -41,10 +76,10 @@ Fill in this table as you go; later steps refer to it.
 1. In the Supabase dashboard, choose **New project**. Pick the free plan and the region closest to your users. Set a strong database password and store it; nothing in Gotcha uses it, but you need it for database admin.
 2. When the project is ready, open **Project Settings → API Keys** (older dashboards: **Project Settings → API**) and copy:
    - the **Project URL** → `SUPABASE_URL`;
-   - the **anon** key → `ANON_KEY`;
-   - the **service_role** key → `SERVICE_KEY`. It bypasses every access rule. It goes only into the backend's environment on Render.
+   - the **Publishable key** → `ANON_KEY`;
+   - the **Secret key** → `SERVICE_KEY`. It bypasses every access rule. It goes only into the backend's environment on Render.
 
-   **[ASSUMPTION]** Newer projects also offer "publishable" (`sb_publishable_…`) and "secret" (`sb_secret_…`) keys. This stack has been written against the `anon` and `service_role` keys, shown under the **Legacy API keys** tab. Use those until Q-022 confirms the new keys work.
+   Do not use the **Legacy API keys** tab: Supabase retires the old `anon` and `service_role` keys in early 2027. The publishable key replaces `anon` and the secret key replaces `service_role`; where this guide says "service-role key", it means the secret key. **[ASSUMPTION]** The backend's client library accepts the new secret key, but the stack has not yet run against a live project with these keys (Q-022).
 
 ### 1.2 Create the tables
 
@@ -52,7 +87,34 @@ Fill in this table as you go; later steps refer to it.
 2. Paste the whole of `supabase/migrations/0001_init.sql` and choose **Run**. It should finish with "Success. No rows returned".
 3. Repeat for every later file in `supabase/migrations/`, in filename order. Run each file once only; on a redeploy, run only the files added since.
 
-Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_results`, `payout_previews`, `payouts` and `audit_log`.
+Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_results`, `banks`, `payout_previews`, `payouts` and `audit_log`.
+
+4. Fill the bank list. `banks` starts empty; until it is filled, every uploaded row gets an "unknown bank" warning and the bank list in the app is empty. Open a new query, paste the whole of `supabase/seed/banks.sql` and choose **Run**. It should return `32`. The file's header gives the source of each code. **[ASSUMPTION]** 17 codes come from the CBN's own table and 15 from third-party lists that agree; get them confirmed by the CBN, NIBSS or a bank before a pilot (Q-028). To add a bank it leaves out, run:
+
+   ```sql
+   insert into public.banks (code, name, aliases)
+   values ('<BANK CODE>', '<Bank name>', '{"<other spelling used in payroll files>"}');
+   ```
+
+   Codes are stored upper-case. To retire a bank without breaking old uploads, set `active = false` instead of deleting it.
+
+5. Check the database. Open a new query, paste the whole of `supabase/checks/verify_deploy.sql` and choose **Run**. The script only reads; it is safe to run at any time. It returns one row per check:
+
+   | Check | Confirms |
+   |---|---|
+   | tables exist | every table from the migrations is there |
+   | migration 0003 columns exist | 0003 ran |
+   | backend functions exist | 0001, 0002 and 0004 ran |
+   | backend can run its functions | the API may claim jobs, save results and record reviews |
+   | browser cannot run backend functions | the browser roles cannot call them |
+   | browser cannot read or write any table | the browser roles hold no rights on any table, including tables added later |
+   | row-level security on, no policies | no table has been opened by a policy |
+   | audit log is append-only | audit rows cannot be changed or deleted |
+   | bank list filled | step 4 is done |
+   | first admin exists | step 4.2 is done |
+   | functions have a fixed search_path | 0006 ran; no function resolves names through the caller's search path |
+
+   At this point every row should say `ok = true` except "first admin exists". For any other `false` row, `detail` says what is wrong and `fix` says what to do. A row whose fix starts "Do not deploy" means the browser could reach payroll data: stop and report it before going on.
 
 The browser roles (`anon`, `authenticated`) have no access to any of these tables. All data goes through the backend, which uses the service-role key.
 
@@ -204,6 +266,8 @@ from granted;
 
 It should report three rows inserted. If it reports none, the address does not match a user: check **Authentication → Users**. The first admin also gets `approver` and `auditor` so one person can try every screen; drop those you do not want with 4.4.
 
+Now run `supabase/checks/verify_deploy.sql` again (step 1.2, step 5). Every row should say `ok = true`.
+
 ### 4.3 Grant a role
 
 Set the email, the role (`auditor`, `approver` or `admin`) and your own email as the granter:
@@ -290,10 +354,21 @@ Work through this list after the first deploy and after any settings change.
 - [ ] Signing in with an address that has not been invited shows the same "check your email" message, but no email arrives. (The page does not reveal which addresses have accounts.)
 - [ ] Signing out returns to `/login`.
 - [ ] The browser's developer tools (Network tab) show no requests to `…supabase.co/rest/v1/`: the browser talks to Supabase for sign-in only.
-- [ ] Once the upload and review features exist (P3–P5):
-  - a user with no role sees a permission error on data pages, not data;
-  - no page shows a full bank account number; accounts appear as `******1234`;
-  - the end-to-end script in `docs/test_plan.md` §6 passes on the deployed stack.
+- [ ] `supabase/checks/verify_deploy.sql` returns `ok = true` on every row.
+- [ ] A user with no role sees a permission error on data pages, not data.
+
+Then run one synthetic payroll through, signed in as a user with the `auditor` and `approver` roles. Use `sample_data/payroll_100.csv`: it is generated, not real, so it is safe to upload. Never use a real payroll file for this check.
+
+- [ ] **Upload.** On **Uploads**, upload the file with any pay period. It appears in the list and reaches **Completed** within a minute (longer if the API was asleep).
+- [ ] **Results.** The results page shows totals, the department chart and the annual exposure per risk class.
+- [ ] **Cases.** The cases list shows flagged records. Open one: it lists the rules that fired and the evidence.
+- [ ] **Masking.** No page shows a full bank account number; accounts appear as `******1234`.
+- [ ] **Review.** Clear one case with a note. Reload the page: the decision and the history entry are still there.
+- [ ] **Payee list.** On the results page, the approved count has gone up by one. Download the payee list: the cleared record is marked approved and its account is masked.
+- [ ] **Network.** Open the network page for the upload. It shows at least one group of records sharing an account, with masked labels; clicking a record opens its case.
+- [ ] Finally, run the end-to-end script in `docs/test_plan.md` §6 on the deployed stack. Most of it is automated: sign in to the web app as an auditor and as an approver, copy each one's token (the script's docstring says how), and run `python3 scripts/e2e_check.py API_URL`. Then do the steps it lists as left to do by hand.
+
+To remove the test data afterwards, delete the upload's rows in the SQL Editor (`delete from public.uploads where id = '<upload id>'`; its employees and results go with it). Audit log entries stay: they are append-only by design.
 
 ## 8. Troubleshooting
 

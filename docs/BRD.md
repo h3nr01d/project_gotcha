@@ -175,18 +175,18 @@ Flow: a user uploads a payroll CSV. The backend parses it, keeps the rows in pro
 
 | ID | Requirement | Description | Priority | Phase | Status |
 |---|---|---|---|---|---|
-| BR-001 | Detect likely ghost-worker records before payment | The organisation can submit a payroll file and receive, before salaries are paid, a list of records that show signs of being ghost workers. | Must | P2 | Approved |
-| BR-002 | Explain every flag | Each flag states which rule fired and the evidence, so a reviewer can verify it without reading code. | Must | P2 | Approved |
-| BR-003 | Record human review decisions | Flagged records are investigated by a person, whose decision (confirmed ghost, cleared, escalated) is stored with the reviewer, time and note. | Must | P5 | Approved |
-| BR-004 | Produce an approved/blocked payee list | The client can export payroll records grouped by approval status after human review; Gotcha does not move money. | Must | P5 | Approved |
-| BR-005 | Quantify financial exposure | Management sees separate uncapped estimated annual exposure for HIGH_RISK and REVIEW_REQUIRED records. | Should | P2 | Approved |
-| BR-006 | Protect payroll personal data | Payroll data is personal data under Nigeria's Data Protection Act 2023; the system limits who sees it, masks bank details and never leaks it to logs. | Must | P3 | Approved |
-| BR-007 | Keep a tamper-resistant audit trail | Every upload and review decision is recorded with who, what and when, and cannot be edited. | Must | P3 | Approved |
-| BR-008 | Reveal networks of linked suspicious records | Investigators see groups of records linked by shared bank accounts or biometric IDs (possible fraud rings). | Should | P5 | Approved |
+| BR-001 | Detect likely ghost-worker records before payment | The organisation can submit a payroll file and receive, before salaries are paid, a list of records that show signs of being ghost workers. | Must | P2 | In Progress |
+| BR-002 | Explain every flag | Each flag states which rule fired and the evidence, so a reviewer can verify it without reading code. | Must | P2 | Done |
+| BR-003 | Record human review decisions | Flagged records are investigated by a person, whose decision (confirmed ghost, cleared, escalated) is stored with the reviewer, time and note. | Must | P5 | In Progress |
+| BR-004 | Produce an approved/blocked payee list | The client can export payroll records grouped by approval status after human review; Gotcha does not move money. | Must | P5 | Done |
+| BR-005 | Quantify financial exposure | Management sees separate uncapped estimated annual exposure for HIGH_RISK and REVIEW_REQUIRED records. | Should | P2 | In Progress |
+| BR-006 | Protect payroll personal data | Payroll data is personal data under Nigeria's Data Protection Act 2023; the system limits who sees it, masks bank details and never leaks it to logs. | Must | P3 | Done |
+| BR-007 | Keep a tamper-resistant audit trail | Every upload and review decision is recorded with who, what and when, and cannot be edited. | Must | P3 | Done |
+| BR-008 | Reveal networks of linked suspicious records | Investigators see groups of records linked by shared bank accounts or biometric IDs (possible fraud rings). | Should | P5 | Done |
 | BR-009 | Provide reports for management and auditors | Stakeholders can export findings and decisions for an upload in a form fit for an audit file. | Should | P9 | Proposed |
-| BR-010 | Run a pilot on free-tier infrastructure | The pilot runs on free tiers (Vercel/Netlify, Render, Supabase free) without losing work when hosts sleep. | Should | P7 | Approved |
+| BR-010 | Run a pilot on free-tier infrastructure | The pilot runs on free tiers (Vercel/Netlify, Render, Supabase free) without losing work when hosts sleep. | Should | P7 | In Progress |
 | BR-011 | Use richer HR and attendance data | Detection extends beyond one payroll file to HR master data, attendance registers and payroll history, enabling termination, HR-match, identity and change rules. | Should | P8 | Proposed |
-| BR-012 | Configurable detection thresholds | Thresholds and weights (e.g. salary limits, shared-account count) can be tuned per organisation without code changes. | Should | P2 | Approved |
+| BR-012 | Configurable detection thresholds | Thresholds and weights (e.g. salary limits, shared-account count) can be tuned per organisation without code changes. | Should | P2 | In Progress |
 | BR-013 | Measure detection quality | The team can see, per rule, how often flags were confirmed or cleared, to tune rules and reduce false positives. | Should | P9 | Proposed |
 
 ### 6.2 Functional requirements
@@ -195,36 +195,36 @@ Acceptance criteria for each requirement are in `docs/requirements.csv`; this ta
 
 | ID | Area | Requirement | Description | Priority | Phase | Status |
 |---|---|---|---|---|---|---|
-| FR-001 | Ingestion | Upload payroll CSV | Signed-in auditors upload a CSV payroll file. Files over MAX_UPLOAD_MB (default 10 MB) are rejected while streaming; files over 50,000 data rows are rejected. | Must | P3 | Approved |
-| FR-002 | Ingestion | Validate columns and values | The parser checks required columns and value types and reports problems by row number and column name only, never cell values. | Must | P3 | Approved |
-| FR-003 | Ingestion | Resolve bank codes | Accept a bank_code or bank_name, resolve through the banks table, and warn on unknown or inactive codes without rejecting the row. | Must | P3 | Approved |
-| FR-004 | Ingestion | Durable, idempotent analysis job | Employee rows are stored before analysis starts; the job claims the upload with a lease, can be re-run safely, is re-queued when its lease expires, and fails after JOB_MAX_ATTEMPTS. | Must | P3 | Approved |
-| FR-005 | Ingestion | Upload status and history | Users can see the status of an upload (queued, processing, completed, failed, attempt count) and a list of recent uploads. | Must | P3 | Approved |
+| FR-001 | Ingestion | Upload payroll CSV | Signed-in auditors upload a CSV payroll file. Files over MAX_UPLOAD_MB (default 10 MB) are rejected while streaming; files over 50,000 data rows are rejected. | Must | P3 | Done |
+| FR-002 | Ingestion | Validate columns and values | The parser checks required columns and value types and reports problems by row number and column name only, never cell values. | Must | P3 | Done |
+| FR-003 | Ingestion | Resolve bank codes | Accept a bank_code or bank_name, resolve through the banks table, and warn on unknown or inactive codes without rejecting the row. | Must | P3 | Done |
+| FR-004 | Ingestion | Durable, idempotent analysis job | Employee rows are stored before analysis starts; the job claims the upload with a lease, can be re-run safely, is re-queued when its lease expires, and fails after JOB_MAX_ATTEMPTS. | Must | P3 | Done |
+| FR-005 | Ingestion | Upload status and history | Users can see the status of an upload (queued, processing, completed, failed, attempt count) and a list of recent uploads. | Must | P3 | Done |
 | FR-006 | Ingestion | Published CSV template matching the parser | The upload page lists the exact accepted columns and offers a downloadable synthetic sample that passes validation. | Must | P4 | Proposed |
-| FR-010 | Detection | Run baseline rules DR-001 to DR-005 | Implement the four scored rules and low-weight attendance rule with deployment-specific weights and thresholds in RuleConfig. | Must | P2 | Approved |
-| FR-011 | Detection | Flags carry rule IDs | Every red flag includes rule code, severity, description and masked evidence; each employee stores the list of triggered rules. | Must | P2 | Approved |
-| FR-012 | Detection | Score and classify | Score = sum of configured rule weights + combo bonus, capped at 100. Deployment-specific RuleConfig thresholds classify records as HIGH_RISK, REVIEW_REQUIRED or VERIFIED; a strong single signal may reach HIGH_RISK. | Must | P2 | Approved |
-| FR-013 | Detection | Single as_of date per run | Tenure-based logic uses one as_of date passed into the run and stored with the result, not the wall clock per row. | Must | P2 | Approved |
-| FR-014 | Detection | Analysis summary | Each run stores totals, classification counts, per-rule breakdown, per-department breakdown, separate HIGH_RISK and REVIEW_REQUIRED estimated annual exposure figures without a salary cap, and duration. | Must | P2 | Approved |
-| FR-015 | Detection | Deterministic, pure detection module | Detection is a pure function of rows + RuleConfig + as_of (no I/O, no randomness), vectorised for 50,000 rows. | Must | P2 | Approved |
-| FR-020 | Results | Results dashboard | Show summary cards, rule breakdown chart, per-department flagged-rate chart and a server-paginated flagged table for an upload. | Must | P4 | Approved |
-| FR-021 | Results | One definition of flagged | Flagged means classification is not VERIFIED, everywhere: API counts, dashboard, cases list and exports. | Must | P4 | Approved |
-| FR-022 | Results | Server-side employee list | List employees by upload with filters (classification, rule, review status), sort and pagination done in the database. | Must | P3 | Approved |
-| FR-023 | Investigation | Case detail | Show one employee's masked details, score breakdown by rule, flags with evidence, linked records and review history. | Must | P4 | Approved |
-| FR-024 | Investigation | Review actions | Reviewers set review status (OPEN, CONFIRMED_GHOST, CLEARED, ESCALATED) with a mandatory note; ESCALATED cases go to an approver. Changes are persisted and audited. | Must | P5 | Approved |
-| FR-025 | Investigation | Network graph from real data | Build graph of flagged employees linked by shared account or biometric ID, with connected-component ids; clicking a node opens the case. | Should | P5 | Approved |
-| FR-026 | Reporting | Export approved/blocked payee list | Export the current filtered case list as an approved/blocked payee list in CSV with masked account numbers. | Should | P5 | Approved |
+| FR-010 | Detection | Run baseline rules DR-001 to DR-005 | Implement the four scored rules and low-weight attendance rule with deployment-specific weights and thresholds in RuleConfig. | Must | P2 | Done |
+| FR-011 | Detection | Flags carry rule IDs | Every red flag includes rule code, severity, description and masked evidence; each employee stores the list of triggered rules. | Must | P2 | Done |
+| FR-012 | Detection | Score and classify | Score = sum of configured rule weights + combo bonus, capped at 100. Deployment-specific RuleConfig thresholds classify records as HIGH_RISK, REVIEW_REQUIRED or VERIFIED; a strong single signal may reach HIGH_RISK. | Must | P2 | Done |
+| FR-013 | Detection | Single as_of date per run | Tenure-based logic uses one as_of date passed into the run and stored with the result, not the wall clock per row. | Must | P2 | Done |
+| FR-014 | Detection | Analysis summary | Each run stores totals, classification counts, per-rule breakdown, per-department breakdown, separate HIGH_RISK and REVIEW_REQUIRED estimated annual exposure figures without a salary cap, and duration. | Must | P2 | Done |
+| FR-015 | Detection | Deterministic, pure detection module | Detection is a pure function of rows + RuleConfig + as_of (no I/O, no randomness), vectorised for 50,000 rows. | Must | P2 | Done |
+| FR-020 | Results | Results dashboard | Show summary cards, rule breakdown chart, per-department flagged-rate chart and a server-paginated flagged table for an upload. | Must | P4 | Done |
+| FR-021 | Results | One definition of flagged | Flagged means classification is not VERIFIED, everywhere: API counts, dashboard, cases list and exports. | Must | P4 | Done |
+| FR-022 | Results | Server-side employee list | List employees by upload with filters (classification, rule, review status), sort and pagination done in the database. | Must | P3 | In Progress |
+| FR-023 | Investigation | Case detail | Show one employee's masked details, score breakdown by rule, flags with evidence, linked records and review history. | Must | P4 | Done |
+| FR-024 | Investigation | Review actions | Reviewers set review status (OPEN, CONFIRMED_GHOST, CLEARED, ESCALATED) with a mandatory note and a reason code from a fixed list for each decision; ESCALATED cases go to an approver. Changes are persisted and audited. | Must | P5 | Done |
+| FR-025 | Investigation | Network graph from real data | Build graph of flagged employees linked by shared account or biometric ID, with connected-component ids; clicking a node opens the case. | Should | P5 | Done |
+| FR-026 | Reporting | Export approved/blocked payee list | Export the current filtered case list as an approved/blocked payee list in CSV with masked account numbers. | Should | P5 | Done |
 | FR-030 | Payouts | Payout preview | Deferred from the MVP. If payouts return, an approver preview lists eligible records, total and expiry. | Won't | P6 | Proposed |
 | FR-031 | Payouts | Guarded payout execution | Deferred from the MVP. Any future payout execution is sandbox-only and requires maker-checker safeguards. | Won't | P6 | Proposed |
 | FR-032 | Payouts | Idempotent payouts | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
 | FR-033 | Payouts | Requery pending payouts | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
 | FR-034 | Payouts | Squad webhook | Deferred from the MVP; apply only if sandbox payouts return. | Won't | P6 | Proposed |
-| FR-035 | Reference data | Bank list endpoint | Expose the banks table (code, name) for upload validation and the UI. Not a payout feature; stays in the MVP. | Should | P3 | Approved |
-| FR-040 | Access | Sign-in | Users sign in with Supabase Auth (email magic link); unauthenticated users are redirected to login. | Must | P4 | Approved |
-| FR-041 | Access | Token verification | Backend verifies Supabase access tokens via JWKS (ES256/RS256) by default, or HS256 with SUPABASE_JWT_SECRET for legacy projects; checks aud, exp, iss. | Must | P3 | Approved |
-| FR-042 | Access | Role-based access | Keep auditor, approver and admin roles from user_roles, looked up per request with ~60 s cache; separate uploader and viewer roles are deferred. | Must | P3 | Approved |
+| FR-035 | Reference data | Bank list endpoint | Expose the banks table (code, name) for upload validation and the UI. Not a payout feature; stays in the MVP. | Should | P3 | Done |
+| FR-040 | Access | Sign-in | Users sign in with Supabase Auth (email magic link); unauthenticated users are redirected to login. | Must | P4 | Done |
+| FR-041 | Access | Token verification | Backend verifies Supabase access tokens via JWKS (ES256/RS256) by default, or HS256 with SUPABASE_JWT_SECRET for legacy projects; checks aud, exp, iss. | Must | P3 | Done |
+| FR-042 | Access | Role-based access | Keep auditor, approver and admin roles from user_roles, looked up per request with ~60 s cache; separate uploader and viewer roles are deferred. | Must | P3 | Done |
 | FR-043 | Access | Role administration | Admins grant and revoke roles; users cannot grant themselves roles. | Should | P7 | In Progress |
-| FR-044 | Audit | Audit log writer | record(actor, action, target, before, after) is called for upload.created, employee.reviewed and role.granted. | Must | P3 | Approved |
+| FR-044 | Audit | Audit log writer | record(actor, action, target, before, after) is called for upload.created, employee.reviewed and role.granted. | Must | P3 | Done |
 | FR-045 | Audit | Audit log viewer | Admins and auditors can browse and filter the audit log in the UI. | Could | P9 | Proposed |
 | FR-050 | Extended data | Ingest HR master file | Upload an HR staff list (employee_ref, NIN, DOB, grade, step, status, hire/exit dates, phone, address) linked to a payroll upload. | Should | P8 | Proposed |
 | FR-051 | Extended data | Ingest attendance register | Upload per-period attendance or biometric clock-in summaries keyed by employee_ref or biometric_id. | Should | P8 | Proposed |
@@ -495,15 +495,15 @@ Only 168 distinct names occur across 10,000 rows, so the data cannot support nam
 
 | ID | Requirement | Description | Priority | Phase | Status |
 |---|---|---|---|---|---|
-| DATA-001 | Required payroll columns | Payroll CSV must contain employee ID, name, bank name or code, account number, salary and department. | Must | P3 | Approved |
+| DATA-001 | Required payroll columns | Payroll CSV must contain employee ID, name, bank name or code, account number, salary and department. | Must | P3 | Done |
 | DATA-002 | Optional payroll columns | NIN, BVN, DOB, grade/step, employment status, exit date, address and phone are optional. Other rule inputs such as biometric_id, attendance_rate and hire_date are optional; rules needing absent fields are skipped and reported. | Must | P3 | Proposed |
 | DATA-003 | Formats | UTF-8 CSV with header; salary = gross monthly pay in naira (number); bank_account = 10-digit NUBAN kept as text (leading zeros); pay period = YYYY-MM; optional attendance_rate 0-100. | Must | P3 | Proposed |
 | DATA-004 | No silent defaults | Missing optional values are stored as NULL; invalid required values reject the row (reported by row number); data-quality counts shown per upload. | Must | P3 | Proposed |
-| DATA-005 | Synthetic data with ground truth | Repository holds only generated data: obviously fake names and reserved-range accounts, with seeded ghost workers per rule and a separate ground-truth label file. | Must | P2 | In Progress |
+| DATA-005 | Synthetic data with ground truth | Repository holds only generated data: obviously fake names and reserved-range accounts, with seeded ghost workers per rule and a separate ground-truth label file. | Must | P2 | Done |
 | DATA-006 | HR master data | Optional extended HR fields include NIN, BVN, DOB, grade/step, employment status, hire/exit dates, address and phone; only available fields are used by their rules. | Should | P8 | Proposed |
 | DATA-007 | Attendance register | Optional employee_ref or biometric_id, period, days_expected, days_present and last_clock_in; attendance rules skip gracefully when absent. | Should | P8 | Proposed |
-| DATA-008 | Pay period | Each monthly payroll upload declares its pay period (YYYY-MM). | Must | P3 | Approved |
-| DATA-009 | Bank code table | `banks` table with code, name and active; seed all banks from a current CBN/NIBSS list verified against an official source before use. Unknown or inactive codes are warnings, not rejected rows. Add payout_supported only if payouts return. | Must | P3 | Approved |
+| DATA-008 | Pay period | Each monthly payroll upload declares its pay period (YYYY-MM). | Must | P3 | Done |
+| DATA-009 | Bank code table | `banks` table with code, name and active; seed all banks from a current CBN/NIBSS list verified against an official source before use. Unknown or inactive codes are warnings, not rejected rows. Add payout_supported only if payouts return. | Must | P3 | Done |
 | DATA-010 | Data minimisation | Only collect columns used by an enabled rule or the MVP approved/blocked export; ignore and do not store other columns. | Should | P3 | Proposed |
 | DATA-011 | Salary scale table | Grade level and step salary bands for the organisation's salary structure. | Could | P8 | Proposed |
 
@@ -521,24 +521,24 @@ Only 168 distinct names occur across 10,000 rows, so the data cannot support nam
 
 | ID | Area | Requirement | Description | Priority | Phase | Status |
 |---|---|---|---|---|---|---|
-| NFR-001 | Security | Authenticated API | All MVP endpoints except / and /api/health require a valid user token; CORS limited to ALLOWED_ORIGINS. Any future signed payout webhook is outside the MVP. | Must | P3 | In Progress |
-| NFR-002 | Security | Least-privilege database access | RLS enabled on all tables with no browser-role grants; only the backend (service role) reads data. | Must | P1 | In Progress |
-| NFR-003 | Privacy | Mask bank account numbers | Full account numbers are used only by backend processing; UI, API responses, exports, logs and audit records show ******1234. | Must | P2 | Approved |
-| NFR-004 | Privacy | No personal data in logs or errors | Logs and error responses contain ids, row numbers, counts and error_id only. | Must | P1 | In Progress |
-| NFR-005 | Auditability | Append-only audit log | audit_log rejects UPDATE, DELETE and TRUNCATE, including from the service role. | Must | P1 | In Progress |
-| NFR-006 | Safety | No MVP money movement | Gotcha does not execute payments in the MVP; any future payout capability is sandbox-only. MOCK_SQUAD remains true by default. | Must | P1 | In Progress |
+| NFR-001 | Security | Authenticated API | All MVP endpoints except / and /api/health require a valid user token; CORS limited to ALLOWED_ORIGINS. Any future signed payout webhook is outside the MVP. | Must | P3 | Done |
+| NFR-002 | Security | Least-privilege database access | RLS enabled on all tables with no browser-role grants; only the backend (service role) reads data. | Must | P1 | Done |
+| NFR-003 | Privacy | Mask bank account numbers | Full account numbers are used only by backend processing; UI, API responses, exports, logs and audit records show ******1234. | Must | P2 | Done |
+| NFR-004 | Privacy | No personal data in logs or errors | Logs and error responses contain ids, row numbers, counts and error_id only. | Must | P1 | Done |
+| NFR-005 | Auditability | Append-only audit log | audit_log rejects UPDATE, DELETE and TRUNCATE, including from the service role. | Must | P1 | Done |
+| NFR-006 | Safety | No MVP money movement | Gotcha does not execute payments in the MVP; any future payout capability is sandbox-only. MOCK_SQUAD remains true by default. | Must | P1 | Done |
 | NFR-007 | Performance | Analysis time | Detection core scores 50,000 rows in under 10 s; a 10,000-row upload completes end to end in under 60 s on the free-tier host. | Should | P3 | Proposed |
-| NFR-008 | Scalability | Bounded payloads | No endpoint returns more than 500 employee rows; uploads up to 50,000 rows supported. | Must | P3 | Approved |
-| NFR-009 | Reliability | Jobs survive restarts | Uploads never stay in processing forever: expired leases are re-queued; failed after max attempts with a generic error. | Must | P3 | Approved |
-| NFR-010 | Explainability | Explainable scores | The score of any record can be reproduced from its listed rules and the stored RuleConfig version. | Must | P4 | Approved |
-| NFR-011 | Security | Rate limits | Per user: uploads 5/min; any future sandbox payout endpoints 3/min. | Should | P3 | Approved |
+| NFR-008 | Scalability | Bounded payloads | No endpoint returns more than 500 employee rows; uploads up to 50,000 rows supported. | Must | P3 | Done |
+| NFR-009 | Reliability | Jobs survive restarts | Uploads never stay in processing forever: expired leases are re-queued; failed after max attempts with a generic error. | Must | P3 | Done |
+| NFR-010 | Explainability | Explainable scores | The score of any record can be reproduced from its listed rules and the stored RuleConfig version. | Must | P4 | Done |
+| NFR-011 | Security | Rate limits | Per user: uploads 5/min; any future sandbox payout endpoints 3/min. | Should | P3 | Done |
 | NFR-012 | Compliance | NDPA 2023 compliance basics | Interim assumption: Gotcha is a data processor. No real personal data before legal advice and a data processing agreement; this is not legal advice. | Must | P9 | Proposed |
 | NFR-013 | Compliance | Data retention and deletion | Interim: data is kept until deployment deletion; deletion requests are handled manually. Revisit retention with legal advice before a real pilot. | Should | P9 | Proposed |
-| NFR-014 | Maintainability | Automated tests and CI | Domain logic and guards covered by pytest; CI runs pytest, ruff, frontend lint, tests and build on every PR. | Must | P7 | Approved |
-| NFR-015 | Deployability | Documented free-tier deployment | DEPLOY.md describes frontend, Render backend and Supabase setup on free tiers, first admin and free-tier caveats. | Must | P7 | Approved |
+| NFR-014 | Maintainability | Automated tests and CI | Domain logic and guards covered by pytest; CI runs pytest, ruff, frontend lint, tests and build on every PR. | Must | P7 | In Progress |
+| NFR-015 | Deployability | Documented free-tier deployment | DEPLOY.md describes frontend, Render backend and Supabase setup on free tiers, first admin and free-tier caveats. | Must | P7 | In Progress |
 | NFR-016 | Usability | Accessible main flows | Upload, results and cases flows meet WCAG 2.1 AA (contrast, keyboard, labels). | Should | P4 | Proposed |
-| NFR-017 | Observability | Traceable errors and health | Request logs with timing; every 500 carries an error_id matching the log; /api/health reports DB and Squad mode (503 when DB down). | Must | P1 | In Progress |
-| NFR-018 | Security | Secrets hygiene | No secrets or real project identifiers in the repo; only .env.example files. | Must | P1 | In Progress |
+| NFR-017 | Observability | Traceable errors and health | Request logs with timing; every 500 carries an error_id matching the log; /api/health reports DB and Squad mode (503 when DB down). | Must | P1 | Done |
+| NFR-018 | Security | Secrets hygiene | No secrets or real project identifiers in the repo; only .env.example files. | Must | P1 | Done |
 | NFR-019 | Reproducibility | Versioned rule configuration | Each analysis stores the RuleConfig values and as_of date it used. | Should | P2 | Proposed |
 | NFR-020 | Maintainability | Supported runtime versions | Backend runs on a supported Python (3.11+) and pinned, installable dependencies. | Should | P1 | Proposed |
 

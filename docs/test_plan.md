@@ -57,6 +57,7 @@ Every in-scope Must requirement in `requirements.csv` needs at least one test na
 | FR-041, FR-042, NFR-001 | Valid, expired, wrong-aud and wrong-key tokens; role checks; revocation within 60 s |
 | NFR-002, NFR-005 | Anon key denied on all tables; UPDATE/DELETE/TRUNCATE audit_log fails |
 | NFR-011 | 6th upload in a minute returns 429 |
+| NFR-001, NFR-003, NFR-004, FR-044 | Sweeps over every route, built from `app.routes` (`tests/test_api_sweeps.py`): role matrix; no unmasked account in any response, error or log line; one audit row per write; malformed uploads refused |
 
 ## 4. Test data
 
@@ -119,6 +120,8 @@ The generator gains optional outputs:
 | Pilot | Client-approved project | Not used in MVP | Only after legal advice and a data processing agreement (DEC-025) |
 
 ## 6. End-to-end script (manual, P5–P7)
+
+`scripts/e2e_check.py` runs steps 1, 2 and 4–8 through the deployed API as user A and user B and checks step 9's mock mode (PRO-48). It prints PASS or FAIL per step, then the steps left to do by hand: 3, the browser parts of 5, 6 and 9, and 10, for which it prints the SQL to run. Usage is in the script's docstring. `backend/tests/test_e2e_script.py` runs it against the app in memory, so it is known to pass on a correct backend.
 
 1. Sign in as user A (auditor) and user B (approver).
 2. As A, upload the 10,000-row synthetic file with its monthly pay period. Status goes queued → processing.
