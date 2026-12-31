@@ -12,6 +12,7 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 ## [Unreleased]
 
 ### Security
+- Migration `0007_service_role_table_grants.sql`: gives the backend's role its table rights explicitly (read and insert only on `audit_log`), because Supabase no longer grants them by default and refused the backend all 8 tables; the browser roles still get nothing. `verify_deploy.sql` gains a 12th check for it (PRO-20, NFR-001, NFR-002, NFR-005, QA-070).
 - Migration `0006_function_search_path.sql`: `set_updated_at`, `audit_log_append_only`, `claim_upload` and `write_analysis_results` now use a fixed `search_path = public, pg_temp`, clearing Supabase's "Function Search Path Mutable" warning; `verify_deploy.sql` gains an 11th check that every function in `public` has a fixed search path (PRO-20, NFR-002, QA-068).
 
 ### Added

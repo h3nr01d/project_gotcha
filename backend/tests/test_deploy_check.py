@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_migrations import DATABASE_URL, MIGRATIONS, SUPABASE_STUB, run_sql
+from tests.test_migrations import DATABASE_URL, MIGRATIONS, SUPABASE_STUB, SUPABASE_STUB_NO_TABLE_GRANTS, run_sql
 
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="GOTCHA_TEST_DATABASE_URL not set")
 
@@ -36,16 +36,17 @@ CHECK_NAMES = [
     "bank list filled",
     "first admin exists",
     "functions have a fixed search_path",
+    "backend can read and write its tables",
 ]
 
 
-def make_database(migrations):
+def make_database(migrations, stub=SUPABASE_STUB):
     name = f"gotcha_check_{uuid.uuid4().hex[:12]}"
     with psycopg.connect(DATABASE_URL, autocommit=True) as admin:
         admin.execute(f'create database "{name}"')
     url = psycopg.conninfo.make_conninfo(DATABASE_URL, dbname=name)
     with psycopg.connect(url, autocommit=True) as conn:
-        run_sql(conn, SUPABASE_STUB)
+        run_sql(conn, stub)
         for path in migrations:
             run_sql(conn, path.read_text())
     return name, url
@@ -57,8 +58,8 @@ def connect():
     names = []
     conns = []
 
-    def _connect(migrations=MIGRATIONS):
-        name, url = make_database(migrations)
+    def _connect(migrations=MIGRATIONS, stub=SUPABASE_STUB):
+        name, url = make_database(migrations, stub)
         names.append(name)
         conn = psycopg.connect(url, autocommit=True)
         conns.append(conn)
@@ -230,6 +231,31 @@ def test_a_function_without_a_fixed_search_path_fails(connect):
         assert name in detail, name
     assert "review_employee" not in detail  # 0005 already sets it
     assert "0006" in result["functions have a fixed search_path"]["fix"]
+
+
+def test_tables_the_backend_cannot_use_fail(connect):
+    """A project without Supabase's old default table grants, before 0007 and after it."""
+    conn = connect([p for p in MIGRATIONS if p.name < "0007"], stub=SUPABASE_STUB_NO_TABLE_GRANTS)
+    finish_setup(conn)
+    result = run_check(conn)
+    assert failing(result) == {"backend can read and write its tables"}
+    row = result["backend can read and write its tables"]
+    assert "audit_log (insert/select)" in row["detail"]
+    assert "uploads (delete/insert/select/update)" in row["detail"]
+    assert "0007" in row["fix"]
+
+    for path in (p for p in MIGRATIONS if p.name >= "0007"):
+        run_sql(conn, path.read_text())
+    assert failing(run_check(conn)) == set()
+
+
+def test_one_missing_table_right_is_named(connect):
+    conn = connect()
+    finish_setup(conn)
+    conn.execute("revoke delete on public.uploads from service_role")
+    result = run_check(conn)
+    assert failing(result) == {"backend can read and write its tables"}
+    assert result["backend can read and write its tables"]["detail"] == "not granted: uploads (delete)"
 
 
 def test_a_policy_fails(connect):

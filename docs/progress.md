@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-31 by Claude (DEC-033 detection approach recorded; UI polish across every page, QA-069; PRO-20 migration 0006 fixed function search path, QA-068; PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
+**Last updated:** 2026-12-31 by Claude (PRO-20 migration 0007 table rights for the backend, QA-070; DEC-033 detection approach recorded; UI polish across every page, QA-069; PRO-20 migration 0006 fixed function search path, QA-068; PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
 **Overall status:** 🟡 MVP code complete and merged (P2 to P5); Supabase project set up; backend and frontend deploy next
 **Current phase:** P7 Deployment: Render and Vercel, then the end-to-end run (PRO-48)
 
@@ -58,7 +58,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] Tests pass (QA-021; green in CI on every PR, QA-067 on merged `main`)
 - [x] Migration applied and verified (QA-022; migrations 0001 to 0005 on `gotcha-dev`, QA-066, QA-068)
 - [x] JWT signing mode checked: asymmetric ES256, so `SUPABASE_JWT_SECRET` stays unset (QA-066)
-- [ ] Migration 0006 (function search path) run on `gotcha-dev`, then `verify_deploy.sql` all 11 rows true (QA-068)
+- [ ] Migration 0006 (function search path) run on `gotcha-dev`, then `verify_deploy.sql` all 12 rows true (QA-068, QA-070)
+- [x] Migration 0007 (table rights for the backend): the same grants were run by hand on the Supabase project on 2026-12-31 (QA-070)
 
 ### P2 Detection core (PRO-6)
 - [x] `domain/detection.py` with RuleConfig, DR-001–DR-005, rule IDs, as_of + `scripts/demo_detection.py` POC (PRO-23, QA-043; merged)
