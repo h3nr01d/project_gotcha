@@ -1,12 +1,13 @@
 import type { AnalysisSummary } from "@/lib/api-types";
 import { formatNaira } from "@/lib/fraud";
 import { flaggedMismatch, percent } from "@/lib/results";
+import { cn } from "@/lib/utils";
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint, tone = "text-white" }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-app-border bg-white/[0.02] p-4">
       <dt className="text-xs font-medium uppercase tracking-wide text-app-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-white tabular-nums">{value}</dd>
+      <dd className={cn("mt-1 text-2xl font-semibold tabular-nums", tone)}>{value}</dd>
       {hint && <dd className="mt-0.5 text-xs text-app-muted">{hint}</dd>}
     </div>
   );
@@ -39,8 +40,8 @@ export function SummaryCards({ summary }: { summary: AnalysisSummary }) {
           value={n(mismatch ? mismatch.expected : summary.flagged_count)}
           hint={`${percent(mismatch ? mismatch.expected : summary.flagged_count, summary.total_employees)} of payroll`}
         />
-        <Stat label="High risk" value={n(counts.HIGH_RISK ?? 0)} />
-        <Stat label="Review required" value={n(counts.REVIEW_REQUIRED ?? 0)} />
+        <Stat label="High risk" value={n(counts.HIGH_RISK ?? 0)} tone={counts.HIGH_RISK ? "text-app-danger" : undefined} />
+        <Stat label="Review required" value={n(counts.REVIEW_REQUIRED ?? 0)} tone={counts.REVIEW_REQUIRED ? "text-amber-300" : undefined} />
         <Stat
           label="High-risk exposure"
           value={formatNaira(exposure?.high_risk ?? 0, { compact: true })}

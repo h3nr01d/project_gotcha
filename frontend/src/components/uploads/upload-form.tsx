@@ -4,6 +4,8 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Download, Upload as UploadIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/input";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import type { FieldError, UploadCreated, UploadIssue } from "@/lib/api-types";
 import {
@@ -15,6 +17,7 @@ import {
   templateHref,
   toPayPeriod,
 } from "@/lib/uploads";
+import { cn } from "@/lib/utils";
 
 type Phase =
   | { kind: "idle" }
@@ -22,8 +25,10 @@ type Phase =
   | { kind: "done"; upload: UploadCreated }
   | { kind: "failed"; message: string; problems: FieldError[] };
 
-const input =
-  "block w-full rounded-lg border border-app-border bg-white/[0.03] px-3 py-2 text-sm text-white file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-sm file:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-app-accent";
+const fileInput = cn(
+  fieldClass,
+  "file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-sm file:text-white",
+);
 
 /** Row/column problems only: the backend never sends cell values, and neither do we (FR-002). */
 function IssueTable({ caption, issues }: { caption: string; issues: (FieldError | UploadIssue)[] }) {
@@ -97,12 +102,12 @@ function Accepted({ upload, onAgain }: { upload: UploadCreated; onAgain: () => v
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/uploads" className="rounded-lg bg-app-accent px-3 py-1.5 text-sm font-medium text-black hover:bg-app-accent/90">
-          Track it on Uploads
-        </Link>
-        <button type="button" onClick={onAgain} className="rounded-lg border border-app-border px-3 py-1.5 text-sm text-white hover:bg-white/5">
+        <Button asChild>
+          <Link href="/uploads">Track it on Uploads</Link>
+        </Button>
+        <Button type="button" variant="outline" onClick={onAgain}>
           Upload another file
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -116,6 +121,8 @@ export function UploadForm() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [formKey, setFormKey] = useState(0);
   const sending = useRef(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const monthRef = useRef<HTMLInputElement>(null);
 
   const fileError = file ? fileProblem(file) : "Choose a payroll CSV file.";
   const payPeriod = toPayPeriod(month);
@@ -124,6 +131,9 @@ export function UploadForm() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched(true);
+    // Take the user to the first field that needs fixing.
+    if (fileError) fileRef.current?.focus();
+    else if (monthError) monthRef.current?.focus();
     if (fileError || monthError || !file || !payPeriod || sending.current) return;
     sending.current = true;
     setPhase({ kind: "sending" });
@@ -152,12 +162,13 @@ export function UploadForm() {
 
   const busy = phase.kind === "sending";
   return (
-    <form key={formKey} onSubmit={submit} noValidate className="max-w-2xl space-y-5" aria-busy={busy}>
+    <form key={formKey} onSubmit={submit} noValidate className="max-w-2xl space-y-5 rounded-xl border border-app-border bg-white/[0.02] p-4 sm:p-6" aria-busy={busy}>
       <div className="space-y-1.5">
         <label htmlFor="payroll-file" className="text-sm font-medium text-white">
           Payroll CSV
         </label>
         <input
+          ref={fileRef}
           id="payroll-file"
           name="file"
           type="file"
@@ -166,19 +177,26 @@ export function UploadForm() {
           aria-invalid={touched && !!fileError}
           aria-describedby="payroll-file-help payroll-file-error"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className={input}
+          className={fileInput}
         />
-        <p id="payroll-file-help" className="text-xs text-app-muted">
-          Up to {MAX_UPLOAD_MB} MB and 50,000 rows. Required columns:{" "}
-          <span className="font-mono">{REQUIRED_COLUMNS.join(", ")}</span>, plus bank_name or bank_code.{" "}
-          <a href={templateHref()} download="payroll-template.csv" className="inline-flex items-center gap-1 text-app-accent hover:underline">
-            <Download className="size-3" aria-hidden />
-            Download the template
-          </a>
-        </p>
         <p id="payroll-file-error" className="text-xs text-app-danger" aria-live="polite">
           {touched && fileError}
         </p>
+        <div id="payroll-file-help" className="space-y-1 text-xs text-app-muted">
+          <p>
+            Up to {MAX_UPLOAD_MB} MB and 50,000 rows. Required columns:{" "}
+            <span className="font-mono text-white/80">{REQUIRED_COLUMNS.join(", ")}</span>, plus{" "}
+            <span className="font-mono text-white/80">bank_name</span> or <span className="font-mono text-white/80">bank_code</span>.
+          </p>
+          <a
+            href={templateHref()}
+            download="payroll-template.csv"
+            className="inline-flex items-center gap-1.5 py-1 text-sm text-app-accent hover:underline pointer-coarse:min-h-11"
+          >
+            <Download className="size-4" aria-hidden />
+            Download the template
+          </a>
+        </div>
       </div>
 
       <div className="space-y-1.5">
@@ -186,6 +204,7 @@ export function UploadForm() {
           Pay period
         </label>
         <input
+          ref={monthRef}
           id="pay-period"
           name="pay_period"
           type="month"
@@ -195,13 +214,13 @@ export function UploadForm() {
           aria-invalid={touched && !!monthError}
           aria-describedby="pay-period-help pay-period-error"
           onChange={(e) => setMonth(e.target.value)}
-          className={`${input} max-w-xs`}
+          className={cn(fieldClass, "max-w-xs")}
         />
-        <p id="pay-period-help" className="text-xs text-app-muted">
-          The month this payroll pays. Attendance and length of service are measured to its last day.
-        </p>
         <p id="pay-period-error" className="text-xs text-app-danger" aria-live="polite">
           {touched && monthError}
+        </p>
+        <p id="pay-period-help" className="text-xs text-app-muted">
+          The month this payroll pays. Attendance and length of service are measured to its last day.
         </p>
       </div>
 
@@ -219,14 +238,10 @@ export function UploadForm() {
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-4 py-2 text-sm font-medium text-black hover:bg-app-accent/90 disabled:opacity-50"
-      >
+      <Button type="submit" disabled={busy}>
         <UploadIcon className="size-4" aria-hidden />
         {busy ? "Uploading…" : "Upload and analyse"}
-      </button>
+      </Button>
     </form>
   );
 }

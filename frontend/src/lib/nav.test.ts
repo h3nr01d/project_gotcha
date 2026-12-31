@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeNavItem } from "./nav";
+import { activeNavItem, pageLabel } from "./nav";
 
 describe("activeNavItem", () => {
   it.each([
@@ -17,4 +17,13 @@ describe("activeNavItem", () => {
     expect(activeNavItem("/casework")).toBeUndefined();
     expect(activeNavItem("/login")).toBeUndefined();
   });
+});
+
+describe("pageLabel", () => {
+  it.each([
+    ["/results/abc", "Results"],
+    ["/case/emp1", "Case"],
+    ["/cases/abc", "Cases"],
+    ["/nowhere", "Gotcha"],
+  ])("%s → %s", (path, label) => expect(pageLabel(path)).toBe(label));
 });

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { employee, page, summary } from "@/test/fixtures";
+import { employee, page, summary, upload } from "@/test/fixtures";
 
 const replace = vi.fn();
 let search = "";
@@ -15,11 +15,13 @@ vi.mock("next/navigation", () => ({
 
 const listEmployees = vi.fn();
 const getAnalysis = vi.fn();
+const getUpload = vi.fn();
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
   api: {
     listEmployees: (...a: unknown[]) => listEmployees(...a),
     getAnalysis: (...a: unknown[]) => getAnalysis(...a),
+    getUpload: (...a: unknown[]) => getUpload(...a),
   },
 }));
 
@@ -40,6 +42,7 @@ const renderView = async () => {
 beforeEach(() => {
   search = "";
   getAnalysis.mockResolvedValue(summary());
+  getUpload.mockResolvedValue(upload());
 });
 afterEach(() => {
   cleanup();
@@ -102,8 +105,29 @@ describe("CasesView (FR-022)", () => {
   });
 
   it("shows an empty state when nothing matches", async () => {
+    search = "classification=VERIFIED";
     listEmployees.mockResolvedValue(page([], 0));
     await renderView();
     expect(await screen.findByText("No cases match these filters.")).toBeTruthy();
+  });
+
+  it("clears the filters from the empty state", async () => {
+    search = "classification=HIGH_RISK&rule=SHARED_ACCOUNT";
+    listEmployees.mockResolvedValue(page([]));
+    await renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+    expect(replace).toHaveBeenCalledWith("/cases/up-1", { scroll: false });
+  });
+
+  it("names the upload, and still lists cases when that lookup fails", async () => {
+    listEmployees.mockResolvedValue(page([employee()]));
+    await renderView();
+    expect(screen.getByText("synthetic-payroll.csv · Nov 2026")).toBeTruthy();
+    cleanup();
+    getUpload.mockRejectedValue(new Error("down"));
+    await renderView();
+    expect(screen.queryByText(/synthetic-payroll/)).toBeNull();
+    expect(screen.getByRole("link", { name: "EMP-A" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

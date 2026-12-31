@@ -1,5 +1,6 @@
 # Progress
 
+**Last updated:** 2026-12-31 by Claude (UI polish across every page, QA-069)
 **Last updated:** 2026-12-28 by Claude (PRO-20 support for the new Supabase API keys; bank list seed)
 **Last updated:** 2026-12-27 by Claude (PRO-48 end-to-end check script, ready for the deployed stack)
 **Last updated:** 2026-12-26 by Claude (PRO-32 API sweeps over every route; three log/echo leaks and NUL uploads fixed)
@@ -122,6 +123,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [ ] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; PR open, follows draft contract in PR #13)
 - [ ] Upload (correct template), uploads list, results, cases, case detail (results, cases list, case detail: PRO-37, QA-035, QA-048 on the #16 contract; PR open. Upload form and uploads list: PRO-36, QA-037, QA-049, QA-050, PR open)
 - [ ] Masked CSV export; lint + build pass (now the payee-list export: backend PRO-54, QA-051, PR open; download UI PRO-44, QA-052, PR open)
+- [x] UI polish across every page: phone layout, consistent buttons and fields, upload picker for Cases and Network (QA-069; in review)
 
 ### P5 Reviews and network graph (PRO-9)
 - [ ] Review endpoint + UI + history (endpoint and history: PRO-38, QA-053, PR open; UI and `GET /api/me`: PRO-40, QA-054, PR open; roles confirmed by Q-026 on 2026-12-25)
