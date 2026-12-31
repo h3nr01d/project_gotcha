@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
@@ -11,13 +11,18 @@ import { cn } from "@/lib/utils";
 type SidebarProps = { open: boolean; onClose: () => void };
 
 export function Sidebar({ open, onClose }: SidebarProps) {
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) closeButton.current?.focus();
+  }, [open]);
 
   return (
     <aside
       id="app-sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-app-border bg-app-sidebar transition-transform md:static md:translate-x-0",
-        open ? "translate-x-0" : "-translate-x-full",
+        "fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-app-border bg-app-sidebar md:visible md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0",
+        // Hidden once closed, so its links leave the tab order. Not animated on open: focus moves in at once.
+        open ? "translate-x-0 transition-transform" : "invisible -translate-x-full transition-[transform,visibility]",
       )}
     >
       <div className="flex h-14 items-center justify-between px-5">
@@ -25,10 +30,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           Gotcha
         </Link>
         <button
+          ref={closeButton}
           type="button"
           onClick={onClose}
           aria-label="Close navigation"
-          className="rounded-md p-1.5 text-app-muted hover:text-white md:hidden"
+          className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-app-muted hover:text-white md:hidden"
         >
           <X className="size-5" aria-hidden />
         </button>
@@ -60,7 +66,7 @@ function NavLinks({ onClose, activeHref }: { onClose: () => void; activeHref?: s
               onClick={onClose}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11",
                 isActive ? "bg-app-accent/10 text-app-accent" : "text-app-muted hover:bg-white/5 hover:text-white",
               )}
             >

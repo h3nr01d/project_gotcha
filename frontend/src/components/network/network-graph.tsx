@@ -26,10 +26,11 @@ function Handles() {
   );
 }
 
+// Opaque fills: the edges run to each node's centre and must not show through its text.
 const TONE: Record<string, string> = {
-  HIGH_RISK: "border-app-danger bg-app-danger/20",
-  REVIEW_REQUIRED: "border-amber-300 bg-amber-400/20",
-  VERIFIED: "border-app-success bg-app-success/15",
+  HIGH_RISK: "border-app-danger bg-[color-mix(in_srgb,var(--color-app-danger)_20%,var(--color-app-bg))]",
+  REVIEW_REQUIRED: "border-amber-300 bg-[color-mix(in_srgb,var(--color-amber-400)_20%,var(--color-app-bg))]",
+  VERIFIED: "border-app-success bg-[color-mix(in_srgb,var(--color-app-success)_15%,var(--color-app-bg))]",
 };
 
 function EmployeeNode({ data }: NodeProps<FlowNode>) {
@@ -39,7 +40,7 @@ function EmployeeNode({ data }: NodeProps<FlowNode>) {
     <div
       className={cn(
         "cursor-pointer rounded-lg border px-2 py-1 text-center text-xs text-white shadow",
-        TONE[n.classification ?? ""] ?? "border-white/20 bg-white/5",
+        TONE[n.classification ?? ""] ?? "border-white/20 bg-app-sidebar",
       )}
       title={`${n.label}: ${cls}${n.fraud_score === null ? "" : `, score ${n.fraud_score}`}. Open the case.`}
     >
@@ -57,7 +58,7 @@ function LinkNode({ data }: NodeProps<FlowNode>) {
     <div
       className={cn(
         "rounded-full border px-3 py-1.5 text-center text-xs text-white",
-        account ? "border-app-accent bg-app-accent/15" : "border-dashed border-fuchsia-300 bg-fuchsia-400/10",
+        account ? "border-app-accent bg-[color-mix(in_srgb,var(--color-app-accent)_15%,var(--color-app-bg))]" : "border-dashed border-fuchsia-300 bg-[color-mix(in_srgb,var(--color-fuchsia-400)_10%,var(--color-app-bg))]",
       )}
       title={account ? `Account ${n.label}${n.bank ? ` at ${n.bank}` : ""}, ${n.holders} records` : `${n.label}, ${n.holders} records`}
     >
@@ -107,7 +108,7 @@ export function NetworkGraphCanvas({ placed, edges }: { placed: Placed[]; edges:
   );
 
   return (
-    <div className="h-[560px] overflow-hidden rounded-xl border border-app-border bg-app-bg" role="group" aria-label="Network graph. The group list has the same records.">
+    <div className="h-[380px] overflow-hidden md:h-[560px] rounded-xl border border-app-border bg-app-bg" role="group" aria-label="Network graph. The group list has the same records.">
       <ReactFlow
         nodes={nodes}
         edges={flowEdges}
@@ -116,14 +117,15 @@ export function NetworkGraphCanvas({ placed, edges }: { placed: Placed[]; edges:
         nodesConnectable={false}
         edgesFocusable={false}
         fitView
+        style={{ background: "transparent" }}
         minZoom={0.1}
         onNodeClick={(_, n) => {
           const id = n.data.node.employee_id;
           if (n.data.node.kind === "employee" && id) router.push(`/case/${encodeURIComponent(id)}`);
         }}
       >
-        <Background color="#ffffff14" gap={24} />
-        <Controls showInteractive={false} />
+        <Background color="#ffffff14" bgColor="transparent" gap={24} />
+        <Controls showInteractive={false} className="pointer-coarse:[&_button]:size-11!" />
       </ReactFlow>
     </div>
   );

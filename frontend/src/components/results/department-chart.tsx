@@ -8,7 +8,7 @@ const AXIS = { fill: "rgba(255,255,255,0.62)", fontSize: 12 };
 
 export function DepartmentChart({ data }: { data: DepartmentBar[] }) {
   return (
-    <figure className="rounded-xl border border-app-border bg-white/[0.02] p-4">
+    <figure className="relative min-w-0 overflow-hidden rounded-xl border border-app-border bg-white/[0.02] p-4">
       <figcaption className="mb-3 text-sm font-medium text-white">Flagged records by department</figcaption>
       <div aria-hidden className="h-64">
         <ResponsiveContainer width="100%" height="100%">
@@ -19,10 +19,14 @@ export function DepartmentChart({ data }: { data: DepartmentBar[] }) {
             <Tooltip
               cursor={{ fill: "rgba(255,255,255,0.04)" }}
               contentStyle={{ background: "#0d1426", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8 }}
+              itemStyle={{ color: "#fff" }}
             />
-            <Legend wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,0.62)" }} />
-            <Bar dataKey="flagged" name="Flagged" stackId="a" fill="#ff5c77" />
-            <Bar dataKey="clear" name="Not flagged" stackId="a" fill="rgba(255,255,255,0.18)" radius={[0, 4, 4, 0]} />
+            <Legend
+              wrapperStyle={{ fontSize: 12 }}
+              formatter={(name) => <span className="text-app-muted">{name}</span>}
+            />
+            <Bar dataKey="flagged" name="Flagged" stackId="a" fill="#ff5c77" maxBarSize={22} />
+            <Bar dataKey="clear" name="Not flagged" stackId="a" fill="rgba(255,255,255,0.18)" maxBarSize={22} radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

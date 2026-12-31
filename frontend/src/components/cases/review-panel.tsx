@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { ReviewBadge } from "@/components/data/badges";
 import { ErrorState, LoadingState } from "@/components/data/states";
 import { Button } from "@/components/ui/button";
+import { fieldClass, selectClass } from "@/components/ui/input";
 import type { Employee, Me, ReasonCodes, ReviewEntry, ReviewStatus } from "@/lib/api-types";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { SessionExpiredError } from "@/lib/backend";
@@ -212,7 +213,7 @@ function ReviewActions({ employee: e, me, codes, onSaved, onReload }: Props & { 
       </div>
 
       {target && (
-        <form onSubmit={submit} noValidate className="space-y-2">
+        <form onSubmit={submit} noValidate className="max-w-2xl space-y-3">
           <p className="text-sm text-app-muted">{REVIEW_ACTIONS[target].hint}</p>
           {codes.error ? (
             <div className="space-y-2">
@@ -243,11 +244,7 @@ function ReviewActions({ employee: e, me, codes, onSaved, onReload }: Props & { 
                   aria-invalid={reasonError ? true : undefined}
                   aria-describedby={reasonError ? `${reasonId}-error` : undefined}
                   disabled={sending}
-                  className={cn(
-                    "h-9 w-full rounded-lg border border-app-border bg-app-bg px-2 text-sm text-white sm:max-w-md",
-                    "focus-visible:outline-2 focus-visible:outline-app-accent",
-                    "disabled:cursor-not-allowed disabled:opacity-50",
-                  )}
+                  className={cn(selectClass, "sm:max-w-md")}
                 >
                   <option value="">Choose a reason…</option>
                   {reasons.map((r) => (
@@ -276,12 +273,7 @@ function ReviewActions({ employee: e, me, codes, onSaved, onReload }: Props & { 
             aria-invalid={noteError ? true : undefined}
             aria-describedby={`${noteId}-help`}
             disabled={sending}
-            className={cn(
-              "flex w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white",
-              "placeholder:text-app-muted outline-none transition-colors",
-              "focus-visible:border-app-accent focus-visible:ring-2 focus-visible:ring-app-accent/60",
-              "disabled:cursor-not-allowed disabled:opacity-50",
-            )}
+            className={fieldClass}
             placeholder="What did you check, and what did you find?"
           />
           <p id={`${noteId}-help`} className={cn("text-xs", noteError ? "text-app-danger" : "text-app-muted")}>
@@ -290,7 +282,7 @@ function ReviewActions({ employee: e, me, codes, onSaved, onReload }: Props & { 
           {error !== null && <SaveError error={error} onReload={onReload} />}
           <div className="flex gap-2">
             <Button type="submit" disabled={sending || !codesReady}>
-              {sending ? "Saving…" : `Save: ${REVIEW_STATUSES[target]}`}
+              {sending ? "Saving…" : target === "OPEN" ? "Save: Reopen case" : `Save: ${REVIEW_STATUSES[target]}`}
             </Button>
             <Button type="button" variant="ghost" disabled={sending} onClick={cancel}>
               Cancel

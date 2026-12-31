@@ -7,13 +7,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClassificationBadge, ReviewBadge } from "@/components/data/badges";
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
 import { PayeeExportButton } from "@/components/results/payee-export";
+import { Button } from "@/components/ui/button";
+import { selectClass } from "@/components/ui/input";
+import { UploadHeader } from "@/components/uploads/upload-header";
 import { DEFAULT_EMPLOYEE_PAGE, api } from "@/lib/api";
 import { CLASSIFICATIONS, REVIEW_STATUSES, displayAccount, formatNaira, ruleInfo } from "@/lib/fraud";
 import { type CasesQuery, casesQueryString, pageCount, parseCasesQuery, toEmployeeFilters } from "@/lib/results";
 import { useApi } from "@/lib/use-api";
 
-const selectClass =
-  "h-9 rounded-lg border border-app-border bg-app-bg px-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-app-accent";
+const NO_FILTERS = { classification: undefined, rule: undefined, review_status: undefined } as const;
 
 export function CasesView({ params }: { params: Promise<{ uploadId: string }> }) {
   const { uploadId } = use(params);
@@ -33,27 +35,26 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
     router.replace(`${pathname}${casesQueryString(next)}`, { scroll: false });
   };
 
+  const filtered = Boolean(query.classification || query.rule || query.review_status);
   const pages = list.data ? pageCount(list.data.total) : 1;
   const firstRow = list.data && list.data.total > 0 ? (query.page - 1) * DEFAULT_EMPLOYEE_PAGE + 1 : 0;
   const lastRow = list.data ? firstRow + list.data.items.length - (list.data.items.length ? 1 : 0) : 0;
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Cases</h1>
-        <div className="flex items-center gap-4">
-          <Link href={`/results/${encodeURIComponent(uploadId)}`} className="text-sm text-app-accent hover:underline">
-            Back to results
-          </Link>
+      <UploadHeader
+        uploadId={uploadId}
+        current="cases"
+        actions={
           <PayeeExportButton
             uploadId={uploadId}
             filters={{ classification: query.classification, rule: query.rule, review_status: query.review_status }}
           />
-        </div>
-      </header>
+        }
+      />
 
-      <form role="search" aria-label="Filter cases" className="flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()}>
-        <label className="space-y-1 text-xs text-app-muted" htmlFor={`${ids}-class`}>
+      <form role="search" aria-label="Filter cases" className="grid grid-cols-2 items-end gap-3 lg:flex" onSubmit={(e) => e.preventDefault()}>
+        <label className="min-w-0 space-y-1 text-xs text-app-muted" htmlFor={`${ids}-class`}>
           <span className="block">Classification</span>
           <select
             id={`${ids}-class`}
@@ -69,7 +70,7 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs text-app-muted" htmlFor={`${ids}-rule`}>
+        <label className="min-w-0 space-y-1 text-xs text-app-muted lg:max-w-xs" htmlFor={`${ids}-rule`}>
           <span className="block">Rule</span>
           <select id={`${ids}-rule`} className={selectClass} value={query.rule ?? ""} onChange={(e) => update({ rule: e.target.value || undefined })}>
             <option value="">All rules</option>
@@ -80,7 +81,7 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs text-app-muted" htmlFor={`${ids}-review`}>
+        <label className="min-w-0 space-y-1 text-xs text-app-muted" htmlFor={`${ids}-review`}>
           <span className="block">Review</span>
           <select
             id={`${ids}-review`}
@@ -96,7 +97,7 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs text-app-muted" htmlFor={`${ids}-sort`}>
+        <label className="min-w-0 space-y-1 text-xs text-app-muted" htmlFor={`${ids}-sort`}>
           <span className="block">Sort</span>
           <select
             id={`${ids}-sort`}
@@ -117,7 +118,13 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
       {list.loading && <LoadingState label="Loading cases…" rows={6} />}
       {list.error !== undefined && <ErrorState error={list.error} onRetry={list.reload} notFound="This upload does not exist, or you cannot see it." />}
 
-      {list.data && list.data.items.length === 0 && <EmptyState title="No cases match these filters." />}
+      {list.data && list.data.items.length === 0 && <EmptyState title={filtered ? "No cases match these filters." : "This upload has no records."}>
+          {filtered && (
+            <Button type="button" variant="outline" onClick={() => update(NO_FILTERS)}>
+              Clear filters
+            </Button>
+          )}
+        </EmptyState>}
 
       {list.data && list.data.items.length > 0 && (
         <>
@@ -128,7 +135,7 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
               </caption>
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-app-muted">
                 <tr>
-                  {["Row", "Employee", "Department", "Salary", "Account", "Score", "Classification", "Rules", "Review"].map((h) => (
+                  {["Employee", "Score", "Classification", "Review", "Rules", "Department", "Salary", "Account", "Row"].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
                       {h}
                     </th>
@@ -138,24 +145,24 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
               <tbody className="divide-y divide-app-border">
                 {list.data.items.map((e) => (
                   <tr key={e.id} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 tabular-nums text-app-muted">{e.row_number}</td>
-                    <th scope="row" className="px-4 py-3 font-medium">
-                      <Link href={`/case/${encodeURIComponent(e.id)}`} className="text-app-accent hover:underline">
+                    <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+                      <Link href={`/case/${encodeURIComponent(e.id)}`} className="text-app-accent hover:underline inline-block pointer-coarse:py-3">
                         {e.employee_ref}
                       </Link>
                       <span className="block text-xs font-normal text-app-muted">{e.name}</span>
                     </th>
-                    <td className="px-4 py-3 text-white">{e.department}</td>
-                    <td className="px-4 py-3 tabular-nums text-white">{formatNaira(e.salary)}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-white">{displayAccount(e.bank_account)}</td>
                     <td className="px-4 py-3 tabular-nums text-white">{e.fraud_score === null ? "—" : Math.round(e.fraud_score)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <ClassificationBadge value={e.classification} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-app-muted">{e.rules.map((r) => ruleInfo(r).id).join(", ") || "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <ReviewBadge value={e.review_status} />
                     </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-xs text-app-muted" title={e.rules.map((r) => ruleInfo(r).label).join(", ") || undefined}>{e.rules.map((r) => ruleInfo(r).id).join(", ") || "—"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-white">{e.department}</td>
+                    <td className="px-4 py-3 tabular-nums text-white">{formatNaira(e.salary)}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-white">{displayAccount(e.bank_account)}</td>
+                    <td className="px-4 py-3 tabular-nums text-app-muted">{e.row_number}</td>
                   </tr>
                 ))}
               </tbody>
@@ -167,24 +174,22 @@ export function CasesView({ params }: { params: Promise<{ uploadId: string }> })
               {firstRow}–{lastRow} of {list.data.total.toLocaleString("en-NG")} · page {query.page} of {pages}
             </p>
             <div className="flex gap-2">
-              <button
+              <Button variant="outline"
                 type="button"
-                className="rounded-lg border border-app-border px-3 py-1.5 text-white disabled:opacity-40"
                 aria-label="Previous page"
                 disabled={query.page <= 1}
                 onClick={() => update({ page: query.page - 1 })}
               >
                 Previous
-              </button>
-              <button
+              </Button>
+              <Button variant="outline"
                 type="button"
-                className="rounded-lg border border-app-border px-3 py-1.5 text-white disabled:opacity-40"
                 aria-label="Next page"
                 disabled={query.page >= pages}
                 onClick={() => update({ page: query.page + 1 })}
               >
                 Next
-              </button>
+              </Button>
             </div>
           </nav>
         </>

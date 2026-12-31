@@ -66,6 +66,13 @@ export function reviewerLabel(id: string | null, meId?: string): string {
   return `User ${id.replace(/-/g, "").slice(0, 8)}`;
 }
 
+/** "20 Dec 2026" for a `YYYY-MM-DD` date, the same in every timezone. Returns the raw value if it is not one. */
+export function formatDate(value: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  if (!d || Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+}
+
 /** "20 Dec 2026, 14:05". Returns the raw value if it is not a date. */
 export function formatWhen(iso: string | null, timeZone?: string): string {
   if (!iso) return "—";

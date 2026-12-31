@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from "@/components/data/states";
 import type { Employee } from "@/lib/api-types";
 import { api } from "@/lib/api";
 import { displayAccount, formatNaira, maskAccountsInText, ruleInfo } from "@/lib/fraud";
+import { formatDate } from "@/lib/review";
 import { useApi } from "@/lib/use-api";
 
 export function CaseView({ params }: { params: Promise<{ id: string }> }) {
@@ -52,7 +53,7 @@ export function CaseDetail({ employee: e }: { employee: Employee }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-app-muted">
-            <Link href={`/cases/${encodeURIComponent(e.upload_id)}`} className="text-app-accent hover:underline">
+            <Link href={`/cases/${encodeURIComponent(e.upload_id)}`} className="text-app-accent hover:underline pointer-coarse:py-3">
               Cases
             </Link>{" "}
             <span aria-hidden>/</span> Row {e.row_number}
@@ -94,7 +95,7 @@ export function CaseDetail({ employee: e }: { employee: Employee }) {
             <Fact label="Bank">{e.bank_name || "—"}</Fact>
             <Fact label="Biometric ID">{e.biometric_id ? "Recorded" : "Missing"}</Fact>
             <Fact label="Attendance">{e.attendance_rate === null ? "Unknown" : `${e.attendance_rate}%`}</Fact>
-            <Fact label="Employed since">{e.employment_date ?? "Unknown"}</Fact>
+            <Fact label="Employed since">{e.employment_date ? formatDate(e.employment_date) : "Unknown"}</Fact>
           </dl>
         </section>
       </div>
