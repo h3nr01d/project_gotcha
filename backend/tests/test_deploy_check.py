@@ -35,6 +35,7 @@ CHECK_NAMES = [
     "audit log is append-only",
     "bank list filled",
     "first admin exists",
+    "functions have a fixed search_path",
 ]
 
 
@@ -198,7 +199,10 @@ def test_a_function_replaced_with_a_new_signature_is_still_checked(connect):
     finish_setup(conn)
     conn.execute(f"drop function public.{review_function(conn)}")
     # Supabase's default grants open the new function to the browser.
-    conn.execute(f"create function public.{REPLACEMENT} returns void language sql as $$ select $$")
+    conn.execute(
+        f"create function public.{REPLACEMENT} returns void language sql "
+        "set search_path = public, pg_temp as $$ select $$"
+    )
     result = run_check(conn)
     assert failing(result) == {"browser cannot run backend functions"}
     detail = result["browser cannot run backend functions"]["detail"]
@@ -213,6 +217,19 @@ def test_a_function_the_backend_cannot_run_fails(connect):
     finish_setup(conn)
     conn.execute("revoke execute on function public.write_analysis_results(uuid, jsonb) from service_role")
     assert failing(run_check(conn)) == {"backend can run its functions"}
+
+
+def test_a_function_without_a_fixed_search_path_fails(connect):
+    """Before 0006, and for any function added later without `set search_path`."""
+    conn = connect([p for p in MIGRATIONS if p.name < "0006"])
+    finish_setup(conn)
+    result = run_check(conn)
+    assert failing(result) == {"functions have a fixed search_path"}
+    detail = result["functions have a fixed search_path"]["detail"]
+    for name in ("audit_log_append_only()", "claim_upload(", "set_updated_at()", "write_analysis_results("):
+        assert name in detail, name
+    assert "review_employee" not in detail  # 0005 already sets it
+    assert "0006" in result["functions have a fixed search_path"]["fix"]
 
 
 def test_a_policy_fails(connect):

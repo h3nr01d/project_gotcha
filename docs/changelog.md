@@ -11,6 +11,9 @@ All notable changes to this project and its documentation. Format: [Keep a Chang
 
 ## [Unreleased]
 
+### Security
+- Migration `0006_function_search_path.sql`: `set_updated_at`, `audit_log_append_only`, `claim_upload` and `write_analysis_results` now use a fixed `search_path = public, pg_temp`, clearing Supabase's "Function Search Path Mutable" warning; `verify_deploy.sql` gains an 11th check that every function in `public` has a fixed search path (PRO-20, NFR-002, QA-068).
+
 ### Added
 - Cases and Network in the sidebar now list the analysed uploads to choose from, instead of a placeholder or a dead end; Results, Cases and Network for one upload share a header with the file name, pay period and tabs; a "Page not found" page in the app's style (FR-022, FR-025, NFR-016, QA-069).
 - `supabase/seed/banks.sql`: 32 banks on the CBN register with codes and common payroll spellings, each code marked with its source; DEPLOY.md 1.2 uses it (PRO-20, DATA-009, DEC-026, Q-028, QA-065).
