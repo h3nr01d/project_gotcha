@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-31 by Claude (UI polish across every page, QA-069; PRO-20 migration 0006 fixed function search path, QA-068; PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
+**Last updated:** 2026-12-31 by Claude (DEC-033 detection approach recorded; UI polish across every page, QA-069; PRO-20 migration 0006 fixed function search path, QA-068; PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
 **Overall status:** 🟡 MVP code complete and merged (P2 to P5); Supabase project set up; backend and frontend deploy next
 **Current phase:** P7 Deployment: Render and Vercel, then the end-to-end run (PRO-48)
 
@@ -30,7 +30,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - PRO-22 (Adebare): check the hackathon Supabase project and rotate or delete its keys; Q-012 stays open until then.
 - Next: Render and Vercel (DEPLOY.md §2 and §3), then `scripts/e2e_check.py` against the deployed API and the manual steps it prints (PRO-48), including the restart check (test plan §6.3).
 - PRO-57: docs tidied after the merge; requirement and gap statuses now match what is merged and tested.
-- Open: #22 DEC-033 (Henry, changes requested); Q-024.
+- Open: Q-024.
 - Small follow-ups found in the status check: state the exposure formula on the Results page (BR-005, GAP-025); make CI a required check on `main`, since the ruleset is disabled (NFR-014); a test that the upload template matches the parser's columns (GAP-013); settle NFR-012 (NDPA basics) before any real payroll data.
 
 ## Blockers
