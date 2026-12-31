@@ -11,7 +11,8 @@
 --   * every table has row-level security on, with no policies that would open it;
 --   * the audit log cannot be changed or deleted by the backend;
 --   * the bank list has been filled and a first admin exists;
---   * every function in public has a fixed search_path (0006).
+--   * every function in public has a fixed search_path (0006);
+--   * the backend can read and write the tables it uses (0007).
 --
 -- It reads only database structure, role grants and two counts. It shows no names,
 -- account numbers or email addresses.
@@ -50,6 +51,15 @@ function_versions as (
 ),
 browser_roles(role) as (
   values ('anon'), ('authenticated')
+),
+-- What the backend needs on each table that exists: audit_log is read and insert only.
+missing_backend_rights as (
+  select t.relname, r.privilege
+  from expected_tables e
+  join public_tables t on t.relname = e.name
+  cross join (values ('select'), ('insert'), ('update'), ('delete')) r(privilege)
+  where not (e.name = 'audit_log' and r.privilege in ('update', 'delete'))
+    and not has_table_privilege('service_role', t.oid, r.privilege)
 ),
 checks(sort, check_name, ok, detail, fix) as (
   -- 1. Tables from 0001 and 0003.
@@ -193,6 +203,19 @@ checks(sort, check_name, ok, detail, fix) as (
                                      where c like 'search\_path=%')),
                   'all set'),
          'Run 0006_function_search_path.sql; give any newer function `set search_path = public, pg_temp` (DEPLOY.md 1.2)'
+
+  -- 12. The backend can use its tables. Supabase no longer grants this by default (0007).
+  union all
+  select 12, 'backend can read and write its tables',
+         not exists (select from missing_backend_rights)
+           and has_schema_privilege('service_role', 'public', 'usage'),
+         case when not has_schema_privilege('service_role', 'public', 'usage')
+                then 'service_role may not use the public schema'
+              else coalesce((select 'not granted: ' || string_agg(m.relname || ' (' || m.rights || ')', ', ' order by m.relname)
+                             from (select relname, string_agg(privilege, '/' order by privilege) as rights
+                                   from missing_backend_rights group by relname) m),
+                            'service_role has the rights it needs') end,
+         'Run 0007_service_role_table_grants.sql (DEPLOY.md 1.2)'
 )
 select check_name, ok, detail, fix
 from checks

@@ -113,6 +113,7 @@ Check: **Table Editor** lists `user_roles`, `uploads`, `employees`, `analysis_re
    | bank list filled | step 4 is done |
    | first admin exists | step 4.2 is done |
    | functions have a fixed search_path | 0006 ran; no function resolves names through the caller's search path |
+   | backend can read and write its tables | 0007 ran; the API may use all 8 tables, and only read and add to the audit log |
 
    At this point every row should say `ok = true` except "first admin exists". For any other `false` row, `detail` says what is wrong and `fix` says what to do. A row whose fix starts "Do not deploy" means the browser could reach payroll data: stop and report it before going on.
 
@@ -380,7 +381,7 @@ To remove the test data afterwards, delete the upload's rows in the SQL Editor (
 | Browser console shows a CORS error | `ALLOWED_ORIGINS` does not match the site's origin exactly | Set it to `SITE_URL`, no trailing slash (3.2) |
 | Signed in, then sent straight back to `/login` | The API rejects the token: HS256 project without `SUPABASE_JWT_SECRET` | Rerun step 1.4 and follow its advice |
 | Data pages say you lack permission | The user has no role | Grant one (4.3); wait a minute |
-| `/api/health` returns 503 | Database unreachable: wrong URL or key, migration not run, or project paused | Check 1.2 and 2.2; restore the project in Supabase |
+| `/api/health` returns 503 | Database unreachable: wrong URL or key, migration not run (if `verify_deploy.sql` says "not granted", run 0007), or project paused | Check 1.2 and 2.2; restore the project in Supabase |
 | First request after a while fails or is slow | Render free service was asleep | Retry; wake it before demos (section 6) |
 
 ## 9. Updating and secrets

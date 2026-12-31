@@ -134,6 +134,8 @@ Writes only the analysis columns (`fraud_score`, `classification`, `red_flags`, 
 
 Every function in `public` runs with `search_path = public, pg_temp` (0005 for `review_employee`, 0006 for the rest); `verify_deploy.sql` checks it.
 
+Table rights are explicit since 0007: `service_role` may select, insert, update and delete on every table except `audit_log`, where it may only select and insert. The migrations do not depend on Supabase's default grants; a new table needs its own grant to `service_role`.
+
 ## 3. Data quality rules
 
 | ID | Rule | Applies to | On failure |

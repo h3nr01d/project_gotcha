@@ -49,6 +49,11 @@ alter default privileges in schema public grant all on sequences to anon, authen
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 """
 
+# Supabase stopped granting new tables to its API roles by default; projects made since then look like this.
+SUPABASE_STUB_NO_TABLE_GRANTS = "\n".join(
+    line for line in SUPABASE_STUB.splitlines() if "grant all on tables" not in line
+)
+
 
 def run_sql(conn, sql: str) -> None:
     with conn.cursor() as cur:
@@ -58,12 +63,16 @@ def run_sql(conn, sql: str) -> None:
 @pytest.fixture(scope="module")
 def database():
     """A fresh database name with the Supabase stub, dropped afterwards."""
+    yield from fresh_database(SUPABASE_STUB)
+
+
+def fresh_database(stub: str):
     name = f"gotcha_test_{uuid.uuid4().hex[:12]}"
     with psycopg.connect(DATABASE_URL, autocommit=True) as admin:
         admin.execute(f'create database "{name}"')
     url = psycopg.conninfo.make_conninfo(DATABASE_URL, dbname=name)
     with psycopg.connect(url, autocommit=True) as conn:
-        run_sql(conn, SUPABASE_STUB)
+        run_sql(conn, stub)
     yield url
     with psycopg.connect(DATABASE_URL, autocommit=True) as admin:
         admin.execute(f'drop database if exists "{name}" with (force)')
@@ -111,7 +120,7 @@ def add_employees(conn, upload_id: str) -> None:
 
 
 def test_migrations_apply_in_order(db):
-    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004", "0005", "0006"]
+    assert [p.name[:4] for p in MIGRATIONS] == ["0001", "0002", "0003", "0004", "0005", "0006", "0007"]
 
 
 def test_every_function_has_a_fixed_search_path(db):
@@ -327,6 +336,58 @@ def test_audit_log_is_append_only_for_the_service_role(db):
                 db.execute(statement)
     finally:
         db.execute("reset role")
+
+
+@pytest.fixture(scope="module")
+def db_without_default_grants():
+    """All migrations on a project that grants its API roles no table rights by default."""
+    for url in fresh_database(SUPABASE_STUB_NO_TABLE_GRANTS):
+        with psycopg.connect(url, autocommit=True) as conn:
+            for path in MIGRATIONS:
+                run_sql(conn, path.read_text())
+            yield conn
+
+
+def test_table_rights_do_not_depend_on_supabase_defaults(db_without_default_grants):
+    """0007 (PRO-20): the backend gets exactly what it needs, the browser roles nothing."""
+    conn = db_without_default_grants
+    rows = conn.execute(
+        "select r.role, c.relname, array_agg(p.priv order by p.priv) "
+        "from (values ('anon'), ('authenticated'), ('service_role')) r(role) "
+        "cross join pg_class c "
+        "cross join (values ('select'), ('insert'), ('update'), ('delete'), ('truncate')) p(priv) "
+        "where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' "
+        "and has_table_privilege(r.role, c.oid, p.priv) group by 1, 2"
+    ).fetchall()
+    full = ["delete", "insert", "select", "update"]
+    tables = ("user_roles", "uploads", "employees", "analysis_results", "payout_previews", "payouts", "banks")
+    expected = {("service_role", t): full for t in tables} | {("service_role", "audit_log"): ["insert", "select"]}
+    assert {(role, table): rights for role, table, rights in rows} == expected
+
+
+def test_backend_works_without_supabase_default_grants(db_without_default_grants):
+    conn = db_without_default_grants
+    conn.execute("set role service_role")
+    try:
+        upload_id = new_upload(conn)
+        add_employees(conn, upload_id)
+        assert conn.execute("select status from public.claim_upload(%s, 300, 3)", (upload_id,)).fetchall() == [
+            ("processing",)
+        ]
+        rows = [{"row_number": 1, "fraud_score": 0, "classification": "VERIFIED", "red_flags": [], "rules": []}]
+        query = "select public.write_analysis_results(%s, %s::jsonb)"
+        assert conn.execute(query, (upload_id, json.dumps(rows))).fetchone() == (1,)
+        conn.execute("insert into public.audit_log (action, target_type) values ('upload.created', 'upload')")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("delete from public.audit_log")
+        conn.execute("delete from public.uploads where id = %s", (upload_id,))
+    finally:
+        conn.execute("reset role")
+
+
+def test_table_grants_migration_runs_twice(db):
+    (path,) = [p for p in MIGRATIONS if p.name.startswith("0007")]
+    run_sql(db, path.read_text())
 
 
 # --- Upgrade path: 0001 data survives 0002 and 0003 ----------------------------------------------
