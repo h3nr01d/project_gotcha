@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { UploadPicker } from "@/components/uploads/upload-picker";
 
 export const metadata: Metadata = { title: "Network" };
 
-/** The network is per upload: pick one from the uploads list (FR-025). */
+/** The network is per upload: pick one (FR-025). */
 export default function Page() {
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-semibold tracking-tight text-white">Network</h1>
-      <p className="text-sm text-app-muted">
-        Records paid into the same bank account or sharing a biometric ID. Open a completed upload&apos;s network from the{" "}
-        <Link href="/uploads" className="text-app-accent hover:underline">
-          uploads list
-        </Link>
-        .
-      </p>
+    <div className="space-y-5">
+      <PageHeader title="Network" description="Choose an upload to see records that share a bank account or biometric ID." />
+      <UploadPicker base="/network" />
     </div>
   );
 }

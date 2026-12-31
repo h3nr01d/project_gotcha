@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-28 by Claude (PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
+**Last updated:** 2026-12-31 by Claude (UI polish across every page, QA-069; PRO-57 tidy-up after the merge queue: PRs #17, #19 and #23 to #43 merged; Supabase project set up)
 **Overall status:** 🟡 MVP code complete and merged (P2 to P5); Supabase project set up; backend and frontend deploy next
 **Current phase:** P7 Deployment: Render and Vercel, then the end-to-end run (PRO-48)
 
@@ -79,6 +79,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔴 blocked
 - [x] API client `lib/api.ts` and `lib/fraud.ts` (PRO-35, QA-034; merged)
 - [x] Upload (correct template), uploads list, results, cases, case detail (PRO-37, QA-035, QA-048; PRO-36, QA-037, QA-049, QA-050; merged)
 - [x] Masked CSV export; lint + build pass (the payee-list export: backend PRO-54, QA-051; UI PRO-44, QA-052; merged)
+- [x] UI polish across every page: phone layout, consistent buttons and fields, upload picker for Cases and Network (QA-069; merged)
 
 ### P5 Reviews and network graph (PRO-9)
 - [x] Review endpoint + UI + history (PRO-38, QA-053; UI and `GET /api/me`: PRO-40, QA-054; reason codes PRO-53, QA-059, DEC-034; merged; roles confirmed by Q-026)
