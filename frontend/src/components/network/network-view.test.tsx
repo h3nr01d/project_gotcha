@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { networkGraph } from "@/test/fixtures";
+import { networkGraph, upload } from "@/test/fixtures";
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -48,9 +48,10 @@ vi.mock("@xyflow/react", () => ({
 }));
 
 const getNetwork = vi.fn();
+const getUpload = vi.fn();
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
-  api: { getNetwork: (...a: unknown[]) => getNetwork(...a) },
+  api: { getNetwork: (...a: unknown[]) => getNetwork(...a), getUpload: (...a: unknown[]) => getUpload(...a) },
 }));
 
 import { ApiError } from "@/lib/api";
@@ -70,6 +71,7 @@ async function renderView() {
 beforeEach(() => {
   search = "";
   getNetwork.mockResolvedValue(networkGraph());
+  getUpload.mockResolvedValue(upload());
 });
 
 afterEach(() => {
@@ -164,8 +166,11 @@ describe("NetworkView", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/upload is processing/);
   });
 
-  it("links back to the results", async () => {
+  it("links to the other pages about the upload", async () => {
     await renderView();
-    expect(screen.getByRole("link", { name: "Back to results" }).getAttribute("href")).toBe("/results/up-1");
+    const tabs = within(screen.getByRole("navigation", { name: "This upload" }));
+    expect(tabs.getByRole("link", { name: "Results" }).getAttribute("href")).toBe("/results/up-1");
+    expect(tabs.getByRole("link", { name: "Cases" }).getAttribute("href")).toBe("/cases/up-1");
+    expect(tabs.getByRole("link", { name: "Network" }).getAttribute("aria-current")).toBe("page");
   });
 });

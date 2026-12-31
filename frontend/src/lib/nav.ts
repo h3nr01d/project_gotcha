@@ -11,6 +11,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/payouts", label: "Payouts", icon: Wallet },
 ];
 
+/** What the header calls the page: Results and Case sit under Cases in the sidebar but have their own names. */
+export function pageLabel(pathname: string): string {
+  if (pathname.startsWith("/results/")) return "Results";
+  if (pathname.startsWith("/case/")) return "Case";
+  return activeNavItem(pathname)?.label ?? "Gotcha";
+}
+
 /** The nav item a path belongs to; `/uploads/123` matches Uploads, never Upload. */
 export function activeNavItem(pathname: string): NavItem | undefined {
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);

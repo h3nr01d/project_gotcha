@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Download } from "lucide-react";
 
 import { ErrorState } from "@/components/data/states";
+import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api";
 import type { PayeeFilters } from "@/lib/api-types";
 import { saveBlob } from "@/lib/download";
@@ -38,15 +39,10 @@ function useDownload(uploadId: string, filters: PayeeFilters) {
 
 function DownloadButton({ busy, onClick, label }: { busy: boolean; onClick: () => void; label: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-3 py-1.5 text-sm font-medium text-black hover:bg-app-accent/90 disabled:opacity-50"
-    >
+    <Button type="button" variant="outline" onClick={onClick} disabled={busy}>
       <Download className="size-4" aria-hidden />
       {busy ? "Preparing…" : label}
-    </button>
+    </Button>
   );
 }
 

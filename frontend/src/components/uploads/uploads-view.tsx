@@ -7,6 +7,7 @@ import { RotateCw } from "lucide-react";
 
 import { UploadStatusBadge } from "@/components/data/badges";
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
+import { Button } from "@/components/ui/button";
 import { DEFAULT_UPLOAD_PAGE, api } from "@/lib/api";
 import { pageCount } from "@/lib/results";
 import { POLL_MS, duration, formatPayPeriod, isActive, isRetrying, parsePage, uploadsOffset } from "@/lib/uploads";
@@ -49,18 +50,18 @@ export function UploadsView() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={reload}
             disabled={list.refreshing}
-            className="inline-flex items-center gap-2 rounded-lg border border-app-border px-3 py-1.5 text-sm text-white hover:bg-white/5 disabled:opacity-50"
           >
             <RotateCw className={list.refreshing ? "size-4 animate-spin" : "size-4"} aria-hidden />
             Refresh
-          </button>
-          <Link href="/upload" className="rounded-lg bg-app-accent px-3 py-1.5 text-sm font-medium text-black hover:bg-app-accent/90">
-            New upload
-          </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/upload">New upload</Link>
+          </Button>
         </div>
       </header>
 
@@ -83,7 +84,7 @@ export function UploadsView() {
               <caption className="sr-only">Uploads, newest first</caption>
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-app-muted">
                 <tr>
-                  {["File", "Pay period", "Uploaded", "Rows", "Status", "Took", "Open"].map((h) => (
+                  {["File", "Status", "Pay period", "Uploaded", "Rows", "Took"].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
                       {h}
                     </th>
@@ -96,11 +97,21 @@ export function UploadsView() {
                   return (
                     <tr key={u.id} className="align-top hover:bg-white/[0.02]">
                       <th scope="row" className="px-4 py-3 font-medium text-white">
-                        {u.filename}
+                        <span className="block min-w-40 break-words">{u.filename}</span>
+                        {u.status === "completed" && (
+                          <span className="mt-1 flex gap-4 font-normal">
+                            <Link href={`/results/${id}`} aria-label={`Results for ${u.filename}`} className="text-app-accent hover:underline pointer-coarse:py-3">
+                              Results
+                            </Link>
+                            <Link href={`/cases/${id}`} aria-label={`Cases for ${u.filename}`} className="text-app-accent hover:underline pointer-coarse:py-3">
+                              Cases
+                            </Link>
+                            <Link href={`/network/${id}`} aria-label={`Network for ${u.filename}`} className="text-app-accent hover:underline pointer-coarse:py-3">
+                              Network
+                            </Link>
+                          </span>
+                        )}
                       </th>
-                      <td className="px-4 py-3 whitespace-nowrap text-white">{formatPayPeriod(u.pay_period)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-app-muted">{fmt(u.created_at)}</td>
-                      <td className="px-4 py-3 tabular-nums text-white">{u.total_rows.toLocaleString("en-NG")}</td>
                       <td className="px-4 py-3">
                         <UploadStatusBadge value={u.status} />
                         {isRetrying(u) && (
@@ -110,24 +121,10 @@ export function UploadsView() {
                           <span className="mt-1 block text-xs text-app-danger">{u.error || "Analysis failed."}</span>
                         )}
                       </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-white">{formatPayPeriod(u.pay_period)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-app-muted">{fmt(u.created_at)}</td>
+                      <td className="px-4 py-3 tabular-nums text-white">{u.total_rows.toLocaleString("en-NG")}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-app-muted">{duration(u.created_at, u.completed_at) || "—"}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {u.status === "completed" ? (
-                          <span className="flex gap-3">
-                            <Link href={`/results/${id}`} aria-label={`Results for ${u.filename}`} className="text-app-accent hover:underline">
-                              Results
-                            </Link>
-                            <Link href={`/cases/${id}`} aria-label={`Cases for ${u.filename}`} className="text-app-accent hover:underline">
-                              Cases
-                            </Link>
-                            <Link href={`/network/${id}`} aria-label={`Network for ${u.filename}`} className="text-app-accent hover:underline">
-                              Network
-                            </Link>
-                          </span>
-                        ) : (
-                          <span className="text-app-muted">—</span>
-                        )}
-                      </td>
                     </tr>
                   );
                 })}
@@ -141,24 +138,22 @@ export function UploadsView() {
                 Page {page} of {pages}
               </p>
               <div className="flex gap-2">
-                <button
+                <Button variant="outline"
                   type="button"
                   aria-label="Previous page"
-                  className="rounded-lg border border-app-border px-3 py-1.5 text-white disabled:opacity-40"
                   disabled={page <= 1}
                   onClick={() => go(page - 1)}
                 >
                   Previous
-                </button>
-                <button
+                </Button>
+                <Button variant="outline"
                   type="button"
                   aria-label="Next page"
-                  className="rounded-lg border border-app-border px-3 py-1.5 text-white disabled:opacity-40"
                   disabled={page >= pages}
                   onClick={() => go(page + 1)}
                 >
                   Next
-                </button>
+                </Button>
               </div>
             </nav>
           )}

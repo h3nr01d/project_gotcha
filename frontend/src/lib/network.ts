@@ -8,9 +8,9 @@ export interface Placed {
 }
 
 const COLUMNS = 3;
-const GAP = 80;
+const GAP = 160; // clears half a node on each side of neighbouring rings
 const MIN_RADIUS = 110;
-const SPACING = 64; // arc length per employee on the outer ring
+const SPACING = 128; // arc length per employee on the outer ring
 const INNER = 0.35; // link nodes sit on a ring this fraction of the outer radius
 
 function ring(count: number, radius: number, cx: number, cy: number): { x: number; y: number }[] {

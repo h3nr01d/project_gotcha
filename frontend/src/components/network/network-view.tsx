@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClassificationBadge } from "@/components/data/badges";
 import { EmptyState, ErrorState, LoadingState } from "@/components/data/states";
 import { NetworkGraphCanvas } from "@/components/network/network-graph";
+import { UploadHeader } from "@/components/uploads/upload-header";
 import type { NetworkGraph } from "@/lib/api-types";
 import { api } from "@/lib/api";
 import { componentSummary, layoutGraph, parseIncludeUnflagged } from "@/lib/network";
@@ -34,19 +35,13 @@ export function NetworkView({ params }: { params: Promise<{ uploadId: string }> 
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Network</h1>
-          <p className="text-sm text-app-muted">Records paid into the same bank account or sharing a biometric ID.</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href={`/results/${encodeURIComponent(uploadId)}`} className="text-sm text-app-accent hover:underline">
-            Back to results
-          </Link>
-        </div>
-      </header>
+      <UploadHeader
+        uploadId={uploadId}
+        current="network"
+        description="Records paid into the same bank account or sharing a biometric ID."
+      />
 
-      <label className="flex items-center gap-2 text-sm text-white">
+      <label className="inline-flex items-center gap-2 text-sm text-white pointer-coarse:min-h-11">
         <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} className="size-4 accent-app-accent" />
         Include groups with no flagged record
       </label>
@@ -118,7 +113,7 @@ function Legend() {
 /** The same groups as text: every record links to its case. */
 function GroupList({ graph }: { graph: NetworkGraph }) {
   return (
-    <ol aria-label="Linked groups" className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
+    <ol aria-label="Linked groups" className="space-y-3 xl:max-h-[560px] xl:overflow-y-auto xl:pr-1">
       {graph.components.map((c) => {
         const members = graph.nodes.filter((n) => n.component === c.id);
         const employees = members.filter((n) => n.kind === "employee");
@@ -146,7 +141,7 @@ function GroupList({ graph }: { graph: NetworkGraph }) {
                 <li key={e.id} className="flex items-center justify-between gap-2 text-sm">
                   <Link
                     href={`/case/${encodeURIComponent(e.employee_id ?? "")}`}
-                    className="text-app-accent hover:underline"
+                    className="py-0.5 text-app-accent hover:underline pointer-coarse:py-2"
                   >
                     {e.label}
                   </Link>
